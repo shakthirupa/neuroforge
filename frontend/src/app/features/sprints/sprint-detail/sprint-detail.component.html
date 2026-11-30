@@ -1,0 +1,88 @@
+<div class="layout">
+  <app-sidebar></app-sidebar>
+  <main class="main-content">
+    <div *ngIf="loading" class="loading">Loading...</div>
+    <ng-container *ngIf="!loading && sprint">
+      <div class="page-header">
+        <div>
+          <h2>{{ sprint.name }}</h2>
+          <span class="sub">{{ sprint.projectName }}</span>
+        </div>
+        <div class="header-actions">
+          <span class="status-badge" [class]="statusClass(sprint.status)">{{ sprint.status }}</span>
+          <button class="action-btn" *ngIf="canManage && sprint.status === 'PLANNED'" (click)="startSprint()">▶ Start</button>
+          <button class="action-btn" *ngIf="canManage && sprint.status === 'ACTIVE'" (click)="completeSprint()">✓ Complete</button>
+          <a [routerLink]="['/sprints', sprint.id, 'analytics']" class="action-btn analytics-btn">📊 Analytics</a>
+          <a routerLink="/sprints" class="back-btn">← Back</a>
+        </div>
+      </div>
+
+      <div class="detail-grid">
+        <div class="info-card">
+          <h3>Sprint Info</h3>
+          <div class="info-row"><span>Status</span><span class="status-badge" [class]="statusClass(sprint.status)">{{ sprint.status }}</span></div>
+          <div class="info-row"><span>Start</span><span>{{ sprint.startDate | date:'mediumDate' }}</span></div>
+          <div class="info-row"><span>End</span><span>{{ sprint.endDate | date:'mediumDate' }}</span></div>
+          <div class="info-row"><span>Tasks</span><span>{{ sprint.totalTasks }}</span></div>
+          <div class="info-row"><span>Completed</span><span>{{ sprint.completedTasks }}</span></div>
+
+          <!-- Story Points -->
+          <div class="sp-section">
+            <div class="sp-row">
+              <div class="sp-item">
+                <span class="sp-label">Committed</span>
+                <span class="sp-val">{{ sprint.totalStoryPoints }} SP</span>
+              </div>
+              <div class="sp-item">
+                <span class="sp-label">Completed</span>
+                <span class="sp-val done">{{ sprint.completedStoryPoints }} SP</span>
+              </div>
+              <div class="sp-item">
+                <span class="sp-label">Remaining</span>
+                <span class="sp-val remaining">{{ sprint.remainingStoryPoints }} SP</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="progress-section">
+            <div class="progress-label">Progress: {{ sprint.completionPercentage }}%</div>
+            <div class="progress-track">
+              <div class="progress-fill" [style.width.%]="sprint.completionPercentage"></div>
+            </div>
+          </div>
+          <p class="goal" *ngIf="sprint.goal">🎯 {{ sprint.goal }}</p>
+        </div>
+
+        <div class="tasks-card">
+          <div class="section-header">
+            <h3>Tasks ({{ tasks.length }})</h3>
+            <div class="section-actions">
+              <a [routerLink]="['/kanban']" [queryParams]="{sprintId: sprint.id}" class="action-btn">View Kanban</a>
+            </div>
+          </div>
+
+          <div *ngIf="overdueTasks.length > 0" class="overdue-banner">
+            ⚠️ {{ overdueTasks.length }} overdue task(s)
+          </div>
+
+          <div *ngIf="tasks.length === 0" class="empty-state">No tasks in this sprint.</div>
+          <table *ngIf="tasks.length > 0">
+            <thead>
+              <tr><th>Title</th><th>Assignee</th><th>Priority</th><th>Status</th><th>SP</th><th>Due</th></tr>
+            </thead>
+            <tbody>
+              <tr *ngFor="let t of tasks" [class.overdue-row]="t.overdue">
+                <td><a [routerLink]="['/tasks', t.id]">{{ t.title }}</a></td>
+                <td>{{ t.assignee?.fullName || '—' }}</td>
+                <td><span class="priority-badge" [class]="priorityClass(t.priority)">{{ t.priority }}</span></td>
+                <td><span class="status-badge" [class]="t.status.toLowerCase().replace('_','-')">{{ t.status }}</span></td>
+                <td style="color:#00d4ff;font-weight:600;text-align:center">{{ t.storyPoints ?? '—' }}</td>
+                <td [class.text-danger]="t.overdue">{{ t.dueDate | date:'mediumDate' }}</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </ng-container>
+  </main>
+</div>

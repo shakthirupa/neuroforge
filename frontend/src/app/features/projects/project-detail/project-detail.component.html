@@ -1,0 +1,120 @@
+<div class="layout">
+  <app-sidebar></app-sidebar>
+  <main class="main-content">
+
+    <div *ngIf="loading" class="loading">Loading project...</div>
+
+    <ng-container *ngIf="!loading && project">
+      <div class="page-header">
+        <div>
+          <h2>{{ project.name }}</h2>
+          <span class="status-badge" [class]="project.status.toLowerCase()">{{ project.status }}</span>
+        </div>
+        <div class="header-actions">
+          <a routerLink="/projects" class="back-btn">← Projects</a>
+          <button *ngIf="canManage && !editMode" class="edit-btn" (click)="editMode = true">Edit</button>
+          <button *ngIf="editMode" class="cancel-btn" (click)="editMode = false">Cancel</button>
+        </div>
+      </div>
+
+      <!-- View Mode -->
+      <div class="detail-card" *ngIf="!editMode">
+        <div class="detail-grid">
+          <div class="detail-item">
+            <span class="detail-label">Description</span>
+            <span class="detail-value">{{ project.description }}</span>
+          </div>
+          <div class="detail-item">
+            <span class="detail-label">Owner</span>
+            <span class="detail-value">{{ project.owner?.fullName }}</span>
+          </div>
+          <div class="detail-item">
+            <span class="detail-label">Start Date</span>
+            <span class="detail-value">{{ project.startDate | date:'mediumDate' }}</span>
+          </div>
+          <div class="detail-item">
+            <span class="detail-label">End Date</span>
+            <span class="detail-value">{{ project.endDate | date:'mediumDate' }}</span>
+          </div>
+          <div class="detail-item">
+            <span class="detail-label">Created</span>
+            <span class="detail-value">{{ project.createdAt | date:'medium' }}</span>
+          </div>
+          <div class="detail-item">
+            <span class="detail-label">Last Updated</span>
+            <span class="detail-value">{{ project.updatedAt | date:'medium' }}</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Edit Mode -->
+      <div class="form-card" *ngIf="editMode">
+        <form [formGroup]="editForm" (ngSubmit)="saveEdit()">
+          <div class="field">
+            <label>Project Name</label>
+            <input formControlName="name" type="text" />
+          </div>
+          <div class="field">
+            <label>Description</label>
+            <textarea formControlName="description" rows="3"></textarea>
+          </div>
+          <div class="field-row">
+            <div class="field">
+              <label>Status</label>
+              <select formControlName="status">
+                <option *ngFor="let s of statuses" [value]="s">{{ s }}</option>
+              </select>
+            </div>
+            <div class="field">
+              <label>Start Date</label>
+              <input formControlName="startDate" type="date" />
+            </div>
+            <div class="field">
+              <label>End Date</label>
+              <input formControlName="endDate" type="date" />
+            </div>
+          </div>
+          <div class="form-actions">
+            <button type="submit" class="submit-btn" [disabled]="editForm.invalid">Save Changes</button>
+          </div>
+        </form>
+      </div>
+
+      <!-- Members Section -->
+      <div class="members-card">
+        <div class="members-header">
+          <h3>Team Members ({{ members.length }})</h3>
+          <button *ngIf="canManage && !addingMember" class="add-btn" (click)="addingMember = true">+ Add Member</button>
+        </div>
+
+        <div class="add-member-row" *ngIf="addingMember">
+          <select [(ngModel)]="selectedUserId" class="member-select">
+            <option value="">Select a user...</option>
+            <option *ngFor="let u of nonMembers" [value]="u.id">{{ u.fullName }} ({{ u.role }})</option>
+          </select>
+          <button class="submit-btn small" (click)="addMember()" [disabled]="!selectedUserId">Add</button>
+          <button class="cancel-btn small" (click)="addingMember = false; selectedUserId = ''">Cancel</button>
+        </div>
+
+        <div *ngIf="members.length === 0" class="empty-state">No members assigned yet.</div>
+        <table *ngIf="members.length > 0">
+          <thead>
+            <tr><th>Name</th><th>Email</th><th>Role</th><th *ngIf="canManage">Actions</th></tr>
+          </thead>
+          <tbody>
+            <tr *ngFor="let m of members">
+              <td>{{ m.fullName }}</td>
+              <td>{{ m.email }}</td>
+              <td><span class="role-tag">{{ m.role }}</span></td>
+              <td *ngIf="canManage">
+                <button class="action-btn danger" (click)="removeMember(m.id)">Remove</button>
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </ng-container>
+
+    <div *ngIf="!loading && !project" class="empty-state">Project not found.</div>
+  </main>
+</div>

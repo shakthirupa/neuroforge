@@ -1,0 +1,31 @@
+<div class="login-page">
+  <div class="login-card">
+    <div class="login-brand">
+      <span class="brand-icon">⬡</span>
+      <h1>NeuroForge Nexus</h1>
+      <p>Enterprise Software Lifecycle & DevOps Management</p>
+    </div>
+    <form [formGroup]="form" (ngSubmit)="submit()">
+      <div class="field">
+        <label>Email</label>
+        <input formControlName="email" type="email" placeholder="admin@neuroforge.com" />
+        <span class="error" *ngIf="form.get('email')?.invalid && form.get('email')?.touched">
+          Valid email is required.
+        </span>
+      </div>
+      <div class="field">
+        <label>Password</label>
+        <input formControlName="password" type="password" placeholder="Password" />
+        <span class="error" *ngIf="form.get('password')?.invalid && form.get('password')?.touched">
+          Password is required.
+        </span>
+      </div>
+      <button type="submit" class="login-btn" [disabled]="form.invalid || loading">
+        {{ loading ? 'Signing in...' : 'Sign In' }}
+      </button>
+      <div class="login-error" [style.display]="errorMessage ? 'block' : 'none'">{{ errorMessage }} <a routerLink="/register">Sign up</a>
+      </div>
+    </form>
+    <p class="register-link">New user? <a routerLink="/register">Create an account</a></p>
+  </div>
+</div>

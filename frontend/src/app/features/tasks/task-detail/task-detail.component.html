@@ -1,0 +1,96 @@
+<div class="layout">
+  <app-sidebar></app-sidebar>
+  <main class="main-content">
+    <div *ngIf="loading" class="loading">Loading...</div>
+    <ng-container *ngIf="!loading && task">
+      <div class="page-header">
+        <div>
+          <h2>{{ task.title }}</h2>
+          <span class="sub">{{ task.projectName }} <span *ngIf="task.sprintName">/ {{ task.sprintName }}</span></span>
+        </div>
+        <a routerLink="/tasks" class="back-btn">← Back</a>
+      </div>
+
+      <div class="detail-layout">
+        <!-- Left: Task info -->
+        <div class="left-col">
+          <div class="info-card">
+            <div class="badges-row">
+              <span class="priority-badge" [class]="priorityClass(task.priority)">{{ task.priority }}</span>
+              <span class="status-badge" [class]="statusClass(task.status)">{{ task.status }}</span>
+              <span class="overdue-tag" *ngIf="task.overdue">OVERDUE</span>
+            </div>
+
+            <p class="task-desc">{{ task.description || 'No description provided.' }}</p>
+
+            <div class="info-grid">
+              <div class="info-row"><span>Assignee</span><span>{{ task.assignee?.fullName || 'Unassigned' }}</span></div>
+              <div class="info-row"><span>Created by</span><span>{{ task.createdBy?.fullName }}</span></div>
+              <div class="info-row"><span>Story Points</span><span style="color:#00d4ff;font-weight:700">{{ task.storyPoints ?? '—' }}</span></div>
+              <div class="info-row"><span>Due Date</span><span [class.text-danger]="task.overdue">{{ task.dueDate | date:'mediumDate' }}</span></div>
+              <div class="info-row"><span>Est. Hours</span><span>{{ task.estimatedHours ?? '—' }}</span></div>
+              <div class="info-row"><span>Actual Hours</span><span>{{ task.actualHours ?? '—' }}</span></div>
+              <div class="info-row"><span>Created</span><span>{{ task.createdAt | date:'medium' }}</span></div>
+              <div class="info-row"><span>Updated</span><span>{{ task.updatedAt | date:'medium' }}</span></div>
+            </div>
+
+            <!-- Status change -->
+            <div class="status-change" *ngIf="canChangeStatus()">
+              <label>Change Status</label>
+              <div class="status-buttons">
+                <button *ngFor="let s of statuses"
+                  class="status-btn"
+                  [class.active]="task.status === s"
+                  [class]="statusClass(s)"
+                  (click)="changeStatus(s)">{{ s }}</button>
+              </div>
+            </div>
+          </div>
+
+          <!-- Comments -->
+          <div class="comments-card">
+            <h3>Comments ({{ comments.length }})</h3>
+            <div *ngIf="comments.length === 0" class="empty-state">No comments yet.</div>
+            <div class="comment" *ngFor="let c of comments">
+              <div class="comment-header">
+                <span class="comment-author">{{ c.author.fullName }}</span>
+                <span class="comment-time">{{ c.createdAt | date:'medium' }}</span>
+              </div>
+              <p class="comment-body">{{ c.content }}</p>
+            </div>
+            <div class="add-comment">
+              <textarea [(ngModel)]="newComment" rows="3" placeholder="Add a comment..."></textarea>
+              <button class="create-btn" (click)="submitComment()" [disabled]="!newComment.trim() || submittingComment">
+                {{ submittingComment ? 'Posting...' : 'Post Comment' }}
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Right: Activity timeline -->
+        <div class="right-col">
+          <div class="activity-card">
+            <h3>Activity</h3>
+            <div *ngIf="activity.length === 0" class="empty-state">No activity yet.</div>
+            <div class="timeline">
+              <div class="timeline-item" *ngFor="let a of activity">
+                <div class="timeline-dot"></div>
+                <div class="timeline-content">
+                  <div class="timeline-action">{{ actionLabel(a.action) }}</div>
+                  <div class="timeline-actor">{{ a.actor.fullName }}</div>
+                  <div class="timeline-change" *ngIf="a.oldValue && a.newValue">
+                    <span class="old-val">{{ a.oldValue }}</span>
+                    <span> → </span>
+                    <span class="new-val">{{ a.newValue }}</span>
+                  </div>
+                  <div class="timeline-change" *ngIf="!a.oldValue && a.newValue">{{ a.newValue }}</div>
+                  <div class="timeline-time">{{ a.createdAt | date:'medium' }}</div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </ng-container>
+  </main>
+</div>

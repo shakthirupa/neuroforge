@@ -1,0 +1,177 @@
+<div class="reg-page">
+  <div class="reg-container">
+
+    <!-- Brand -->
+    <div class="reg-brand">
+      <div class="brand-hex">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+          <path d="M12 2L22 7V17L12 22L2 17V7L12 2Z"/>
+        </svg>
+      </div>
+      <span class="brand-name">NeuroForge<span class="accent">Nexus</span></span>
+    </div>
+
+    <div class="reg-card">
+      <div class="reg-header">
+        <h1>Create Your Account</h1>
+        <p>Join the enterprise software lifecycle platform</p>
+      </div>
+
+      <form [formGroup]="form" (ngSubmit)="submit()" novalidate>
+
+        <!-- Personal Details -->
+        <div class="section-label">Personal Details</div>
+
+        <div class="field-row">
+          <div class="field">
+            <label>Full Name</label>
+            <div class="input-wrap">
+              <svg class="input-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="8" r="4"/><path d="M4 20c0-4 3.6-7 8-7s8 3 8 7"/></svg>
+              <input formControlName="fullName" type="text" placeholder="Jane Smith" [class.invalid]="form.get('fullName')?.invalid && form.get('fullName')?.touched" />
+            </div>
+            <span class="field-error" *ngIf="form.get('fullName')?.invalid && form.get('fullName')?.touched">Full name is required (min 2 characters)</span>
+          </div>
+
+          <div class="field">
+            <label>Email Address</label>
+            <div class="input-wrap">
+              <svg class="input-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="M2 7l10 7 10-7"/></svg>
+              <input formControlName="email" type="email" placeholder="jane@company.com" [class.invalid]="form.get('email')?.invalid && form.get('email')?.touched" />
+            </div>
+            <span class="field-error" *ngIf="form.get('email')?.invalid && form.get('email')?.touched">Valid email address is required</span>
+          </div>
+        </div>
+
+        <div class="field-row">
+          <div class="field">
+            <label>Password</label>
+            <div class="input-wrap">
+              <svg class="input-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+              <input formControlName="password" [type]="showPassword ? 'text' : 'password'" placeholder="Min 8 characters" [class.invalid]="form.get('password')?.invalid && form.get('password')?.touched" />
+              <button type="button" class="toggle-pw" (click)="showPassword=!showPassword" tabindex="-1">
+                <svg *ngIf="!showPassword" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
+                <svg *ngIf="showPassword" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24"/><line x1="1" y1="1" x2="23" y2="23"/></svg>
+              </button>
+            </div>
+            <!-- Strength bar -->
+            <div class="strength-bar" *ngIf="form.get('password')?.value">
+              <div class="strength-track">
+                <div class="strength-fill" [class]="'s'+passwordStrengthLevel" [style.width.%]="passwordStrengthLevel * 20"></div>
+              </div>
+              <span class="strength-label" [class]="'s'+passwordStrengthLevel">{{ strengthLabel }}</span>
+            </div>
+            <div class="pw-hints" *ngIf="form.get('password')?.touched && form.get('password')?.errors?.['weak']">
+              <span>Requires uppercase, lowercase, and a number</span>
+            </div>
+            <span class="field-error" *ngIf="form.get('password')?.errors?.['minlength'] && form.get('password')?.touched">Minimum 8 characters required</span>
+          </div>
+
+          <div class="field">
+            <label>Confirm Password</label>
+            <div class="input-wrap">
+              <svg class="input-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+              <input formControlName="confirmPassword" [type]="showConfirm ? 'text' : 'password'" placeholder="Repeat password" [class.invalid]="form.errors?.['mismatch'] && form.get('confirmPassword')?.touched" />
+              <button type="button" class="toggle-pw" (click)="showConfirm=!showConfirm" tabindex="-1">
+                <svg *ngIf="!showConfirm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
+                <svg *ngIf="showConfirm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24"/><line x1="1" y1="1" x2="23" y2="23"/></svg>
+              </button>
+            </div>
+            <span class="field-error" *ngIf="form.errors?.['mismatch'] && form.get('confirmPassword')?.touched">Passwords do not match</span>
+          </div>
+        </div>
+
+        <!-- Role Selection -->
+        <div class="section-label">
+          Select Your Role
+          <span class="section-hint">Determines your initial access permissions and available modules</span>
+        </div>
+
+<!-- Role Selection -->
+<div class="field role-field">
+  <label for="role">Select Your Role <span class="required">*</span></label>
+
+  <div class="role-select-wrapper">
+    <svg class="role-select-icon" viewBox="0 0 24 24"
+         fill="none" stroke="currentColor"
+         stroke-width="1.8">
+      <circle cx="12" cy="8" r="4"/>
+      <path d="M4 21c0-4 3.6-7 8-7s8 3 8 7"/>
+    </svg>
+
+    <select
+      id="role"
+      class="role-select"
+      [value]="selectedRole || ''"
+      (change)="selectRole($any($event.target).value)"
+      [class.invalid]="roleError">
+
+      <option value="" disabled>Select your role</option>
+
+      <option *ngFor="let r of publicRoles" [value]="r.role">
+        {{ r.displayName }}
+      </option>
+    </select>
+
+    <svg class="role-chevron" viewBox="0 0 24 24"
+         fill="none" stroke="currentColor"
+         stroke-width="2">
+      <path d="m6 9 6 6 6-6"/>
+    </svg>
+  </div>
+
+  <span class="role-helper">
+    Choose the role that best describes your responsibilities.
+  </span>
+
+  <!-- Selected Role Preview -->
+  <div class="selected-role-preview" *ngIf="selectedRoleDetails">
+    <div class="preview-icon">
+      <svg *ngIf="selectedRoleDetails.icon === 'briefcase'" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="2" y="7" width="20" height="14" rx="2"/><path d="M16 7V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v2"/></svg>
+      <svg *ngIf="selectedRoleDetails.icon === 'code'" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><polyline points="16 18 22 12 16 6"/><polyline points="8 6 2 12 8 18"/></svg>
+      <svg *ngIf="selectedRoleDetails.icon === 'clipboard-check'" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="5" y="5" width="14" height="17" rx="2"/><path d="M9 5V3h6v2M9 13l2 2 4-4"/></svg>
+      <svg *ngIf="selectedRoleDetails.icon === 'workflow'" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="5" cy="6" r="2"/><circle cx="19" cy="6" r="2"/><circle cx="12" cy="18" r="2"/><path d="M7 6h10M5 8v4a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8M12 14v2"/></svg>
+      <svg *ngIf="selectedRoleDetails.icon === 'scrum'" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 2a10 10 0 1 0 10 10"/><path d="M12 6v6l4 2"/><circle cx="19" cy="5" r="3"/></svg>
+      <svg *ngIf="selectedRoleDetails.icon === 'tech-lead'" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><polyline points="16 18 22 12 16 6"/><polyline points="8 6 2 12 8 18"/><line x1="12" y1="2" x2="12" y2="22"/></svg>
+      <svg *ngIf="selectedRoleDetails.icon === 'analyst'" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18M9 21V9"/><path d="M13 13l2 2 3-3"/></svg>
+    </div>
+
+    <div class="preview-content">
+      <span class="preview-label">SELECTED ROLE</span>
+      <strong>{{ selectedRoleDetails.displayName }}</strong>
+      <p>{{ selectedRoleDetails.description }}</p>
+    </div>
+
+    <span class="preview-check">✓</span>
+  </div>
+
+  <span class="field-error" *ngIf="roleError">
+    Please select a role to continue.
+  </span>
+</div>
+
+        <span class="field-error" *ngIf="roleError">Please select a role to continue</span>
+
+        <!-- Terms -->
+        <div class="terms-row">
+          <label class="checkbox-label">
+            <input type="checkbox" formControlName="terms" />
+            <span class="checkbox-custom"></span>
+            <span>I agree to the <a href="#" (click)="$event.preventDefault()">Terms of Service</a> and <a href="#" (click)="$event.preventDefault()">Privacy Policy</a></span>
+          </label>
+          <span class="field-error" *ngIf="termsError">You must accept the terms to continue</span>
+        </div>
+
+        <!-- Submit -->
+        <div class="login-error" [style.display]="errorMessage ? 'block' : 'none'">{{ errorMessage }}</div>
+        <button type="submit" class="submit-btn" [disabled]="loading">
+          <svg *ngIf="!loading" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><line x1="19" y1="8" x2="19" y2="14"/><line x1="22" y1="11" x2="16" y2="11"/></svg>
+          <span class="spinner" *ngIf="loading"></span>
+          {{ loading ? 'Creating Account...' : 'Create Account' }}
+        </button>
+
+      </form>
+
+      <p class="login-link">Already have an account? <a routerLink="/login">Sign in</a></p>
+    </div>
+  </div>
+</div>

@@ -1,0 +1,233 @@
+export type Role = 'ADMIN' | 'PROJECT_MANAGER' | 'SCRUM_MASTER' | 'TECH_LEAD' | 'DEVELOPER' | 'TESTER' | 'DEVOPS_ENGINEER' | 'BUSINESS_ANALYST';
+export type ProjectStatus = 'PLANNING' | 'ACTIVE' | 'ON_HOLD' | 'COMPLETED' | 'CANCELLED';
+export type Priority = 'LOW' | 'MEDIUM' | 'HIGH' | 'CRITICAL';
+export type TaskStatus = 'TODO' | 'IN_PROGRESS' | 'IN_REVIEW' | 'TESTING' | 'DONE' | 'BLOCKED';
+export type SprintStatus = 'PLANNED' | 'ACTIVE' | 'COMPLETED' | 'CANCELLED';
+
+export interface UserProfile {
+  id: string;
+  keycloakUserId: string;
+  fullName: string;
+  email: string;
+  role: Role;
+  active: boolean;
+  createdAt: string;
+}
+
+export interface Project {
+  id: string;
+  name: string;
+  description: string;
+  owner: UserProfile;
+  status: ProjectStatus;
+  priority: Priority;
+  startDate: string;
+  endDate: string;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface Team {
+  id: string;
+  name: string;
+  description: string;
+  project: Project | null;
+  lead: UserProfile | null;
+  createdAt: string;
+  memberCount: number;
+}
+
+export interface TeamMember {
+  id: string;
+  user: UserProfile;
+  joinedAt: string;
+  taskCount: number;
+}
+
+export interface Sprint {
+  id: string;
+  name: string;
+  description: string;
+  goal: string;
+  projectId: string;
+  projectName: string;
+  startDate: string;
+  endDate: string;
+  status: SprintStatus;
+  createdAt: string;
+  totalTasks: number;
+  completedTasks: number;
+  completionPercentage: number;
+  totalStoryPoints: number;
+  completedStoryPoints: number;
+  remainingStoryPoints: number;
+}
+
+export interface Task {
+  id: string;
+  title: string;
+  description: string;
+  projectId: string;
+  projectName: string;
+  sprintId: string | null;
+  sprintName: string | null;
+  assignee: UserProfile | null;
+  createdBy: UserProfile;
+  priority: Priority;
+  status: TaskStatus;
+  dueDate: string | null;
+  storyPoints: number | null;
+  estimatedHours: number | null;
+  actualHours: number | null;
+  createdAt: string;
+  updatedAt: string;
+  overdue: boolean;
+}
+
+export interface TaskComment {
+  id: string;
+  author: UserProfile;
+  content: string;
+  createdAt: string;
+}
+
+export interface TaskActivity {
+  id: string;
+  actor: UserProfile;
+  action: string;
+  oldValue: string | null;
+  newValue: string | null;
+  createdAt: string;
+}
+
+export interface DashboardSummary {
+  totalUsers: number;
+  totalProjects: number;
+  activeProjects: number;
+  completedProjects: number;
+  onHoldProjects: number;
+  planningProjects: number;
+  totalTeams: number;
+  totalTasks: number;
+  tasksTodo: number;
+  tasksInProgress: number;
+  tasksDone: number;
+  tasksBlocked: number;
+  recentProjects: Project[];
+}
+
+export interface ChartData {
+  label: string;
+  count: number;
+}
+
+export interface DistributionResponse {
+  data: ChartData[];
+}
+
+export interface RegisterRequest {
+  fullName: string;
+  email: string;
+  password: string;
+}
+
+export interface ProjectRequest {
+  name: string;
+  description: string;
+  status: ProjectStatus;
+  priority: Priority;
+  startDate?: string;
+  endDate?: string;
+}
+
+export interface TeamRequest {
+  name: string;
+  description: string;
+  projectId?: string;
+  leadId?: string;
+}
+
+export interface SprintRequest {
+  name: string;
+  description: string;
+  goal: string;
+  projectId: string;
+  startDate?: string;
+  endDate?: string;
+}
+
+export interface TaskRequest {
+  title: string;
+  description: string;
+  projectId: string;
+  sprintId?: string;
+  assigneeId?: string;
+  priority: Priority;
+  status?: TaskStatus;
+  dueDate?: string;
+  storyPoints?: number;
+  estimatedHours?: number;
+  actualHours?: number;
+}
+
+export interface RoleInformation {
+  userId: string;
+  fullName: string;
+  email: string;
+  assignedRole: Role;
+  roleDisplayName: string;
+  roleDescription: string;
+  responsibilities: string[];
+  accessibleModules: string[];
+  permissions: string[];
+  restrictions: string[];
+  approvalRequirements: string[];
+  workflowDescription: string;
+  lastUpdated: string;
+}
+
+// Analytics models
+export interface SprintAnalytics {
+  sprintId: string;
+  sprintName: string;
+  projectName: string;
+  committedPoints: number;
+  completedPoints: number;
+  remainingPoints: number;
+  velocity: number;
+  completionPercentage: number;
+  totalTasks: number;
+  completedTasks: number;
+  inProgressTasks: number;
+  blockedTasks: number;
+}
+
+export interface BurndownPoint {
+  date: string;
+  idealRemaining: number;
+  actualRemaining: number;
+}
+
+export interface BurndownChart {
+  sprintId: string;
+  sprintName: string;
+  totalPoints: number;
+  points: BurndownPoint[];
+}
+
+export interface VelocityEntry {
+  sprintId: string;
+  sprintName: string;
+  committedPoints: number;
+  completedPoints: number;
+  remainingPoints: number;
+  velocity: number;
+  completionPercentage: number;
+}
+
+export interface VelocityChart {
+  projectId: string;
+  projectName: string;
+  averageVelocity: number;
+  sprints: VelocityEntry[];
+}

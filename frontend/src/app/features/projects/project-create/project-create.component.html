@@ -1,0 +1,59 @@
+<div class="layout">
+  <app-sidebar></app-sidebar>
+  <main class="main-content">
+    <div class="page-header">
+      <h2>Create Project</h2>
+      <a routerLink="/projects" class="back-btn">← Back to Projects</a>
+    </div>
+
+    <div class="form-card">
+      <form [formGroup]="form" (ngSubmit)="submit()">
+        <div class="field">
+          <label>Project Name <span class="required">*</span></label>
+          <input formControlName="name" type="text" placeholder="e.g. NeuroForge Platform" />
+          <span class="error" *ngIf="form.get('name')?.invalid && form.get('name')?.touched">
+            Project name is required (min 2 chars).
+          </span>
+        </div>
+
+        <div class="field">
+          <label>Description <span class="required">*</span></label>
+          <textarea formControlName="description" rows="4" placeholder="Describe the project goals and scope..."></textarea>
+          <span class="error" *ngIf="form.get('description')?.invalid && form.get('description')?.touched">
+            Description is required.
+          </span>
+        </div>
+
+        <div class="field-row">
+          <div class="field">
+            <label>Status</label>
+            <select formControlName="status">
+              <option *ngFor="let s of statuses" [value]="s">{{ s }}</option>
+            </select>
+          </div>
+          <div class="field">
+            <label>Priority</label>
+            <select formControlName="priority">
+              <option *ngFor="let p of priorities" [value]="p">{{ p }}</option>
+            </select>
+          </div>
+          <div class="field">
+            <label>Start Date</label>
+            <input formControlName="startDate" type="date" />
+          </div>
+          <div class="field">
+            <label>Expected End Date</label>
+            <input formControlName="endDate" type="date" />
+          </div>
+        </div>
+
+        <div class="form-actions">
+          <button type="button" class="cancel-btn" routerLink="/projects">Cancel</button>
+          <button type="submit" class="submit-btn" [disabled]="form.invalid || loading">
+            {{ loading ? 'Creating...' : 'Create Project' }}
+          </button>
+        </div>
+      </form>
+    </div>
+  </main>
+</div>

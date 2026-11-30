@@ -1,0 +1,123 @@
+.kanban-main {
+  margin-left: 240px; flex: 1; padding: 32px 36px;
+  display: flex; flex-direction: column;
+  background: #070f1c; min-height: 100vh;
+}
+.kanban-filters { display: flex; gap: 10px; margin-bottom: 20px; flex-wrap: wrap; }
+
+.kanban-board {
+  display: flex; gap: 14px;
+  overflow-x: auto; flex: 1; padding-bottom: 16px;
+}
+
+.kanban-column {
+  min-width: 230px; width: 230px; flex-shrink: 0;
+  display: flex; flex-direction: column;
+  background: #0d1b2a; border-radius: 12px;
+  border: 1px solid #0f2035; overflow: hidden;
+}
+
+.col-header {
+  display: flex; justify-content: space-between; align-items: center;
+  padding: 12px 14px; border-bottom: 2px solid transparent;
+}
+.col-header.col-todo       { border-bottom-color: #4a7a9b; }
+.col-header.col-inprogress { border-bottom-color: #00d4ff; }
+.col-header.col-review     { border-bottom-color: #b388ff; }
+.col-header.col-testing    { border-bottom-color: #00e5cc; }
+.col-header.col-done       { border-bottom-color: #00c896; }
+.col-header.col-blocked    { border-bottom-color: #ff4d6d; }
+
+.col-title {
+  font-size: 11px; font-weight: 700; color: #e0f0ff;
+  text-transform: uppercase; letter-spacing: 0.8px;
+}
+.col-count {
+  background: #0a1628; color: #4a7a9b;
+  font-size: 11px; font-weight: 700;
+  padding: 2px 8px; border-radius: 10px;
+}
+
+.col-body {
+  flex: 1; padding: 10px;
+  display: flex; flex-direction: column; gap: 8px;
+  min-height: 120px; overflow-y: auto;
+}
+
+.col-empty {
+  text-align: center; color: #1e3a5f;
+  font-size: 12px; padding: 24px 0;
+  border: 2px dashed #0f2035; border-radius: 8px;
+}
+
+.task-card {
+  background: #0a1628; border: 1px solid #0f2035;
+  border-radius: 8px; padding: 12px; cursor: grab;
+  transition: border-color 0.15s, box-shadow 0.15s, transform 0.1s;
+}
+.task-card:hover {
+  border-color: #1e3a5f;
+  box-shadow: 0 4px 16px rgba(0,0,0,0.3);
+  transform: translateY(-1px);
+}
+.task-card:active { cursor: grabbing; }
+
+.task-card-header {
+  display: flex; justify-content: space-between; align-items: center; margin-bottom: 7px;
+}
+.task-id { font-size: 10px; color: #1e3a5f; font-family: monospace; }
+
+.priority-dot { width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0; }
+.priority-dot.low      { background: #4a7a9b; }
+.priority-dot.medium   { background: #ffd166; }
+.priority-dot.high     { background: #ff9944; }
+.priority-dot.critical { background: #ff4d6d; }
+
+.task-title {
+  font-size: 13px; font-weight: 600; color: #e0f0ff;
+  line-height: 1.4; margin-bottom: 7px;
+}
+.task-meta { display: flex; flex-direction: column; gap: 2px; margin-bottom: 9px; }
+.task-project { font-size: 11px; color: #4a7a9b; }
+.task-sprint  { font-size: 11px; color: #00d4ff; }
+
+.task-footer {
+  display: flex; justify-content: space-between;
+  align-items: center; flex-wrap: wrap; gap: 4px;
+}
+.task-footer-right { display: flex; align-items: center; gap: 6px; }
+.story-points {
+  font-size: 10px; font-weight: 700; color: #00d4ff;
+  background: rgba(0,212,255,0.1); border: 1px solid rgba(0,212,255,0.2);
+  padding: 1px 6px; border-radius: 10px;
+}
+.task-assignee {
+  display: flex; align-items: center; gap: 5px;
+  font-size: 11px; color: #7ab3d4;
+}
+.task-assignee.unassigned { color: #1e3a5f; }
+.assignee-avatar {
+  width: 18px; height: 18px; border-radius: 50%;
+  background: linear-gradient(135deg, #0077b6, #00d4ff);
+  display: flex; align-items: center; justify-content: center;
+  font-size: 9px; font-weight: 700; color: #fff;
+}
+.due-date { font-size: 11px; color: #4a7a9b; }
+.due-date.overdue { color: #ff6b00; }
+
+/* CDK drag */
+.cdk-drag-preview {
+  background: #0d1b2a; border: 1px solid #00d4ff;
+  border-radius: 8px; padding: 12px;
+  box-shadow: 0 12px 32px rgba(0,0,0,0.6); opacity: 0.95;
+}
+.cdk-drag-placeholder { opacity: 0; }
+.cdk-drag-animating { transition: transform 200ms cubic-bezier(0,0,0.2,1); }
+.col-body.cdk-drop-list-dragging .task-card:not(.cdk-drag-placeholder) {
+  transition: transform 200ms cubic-bezier(0,0,0.2,1);
+}
+.drag-placeholder {
+  background: rgba(0,212,255,0.04);
+  border: 2px dashed rgba(0,212,255,0.3);
+  border-radius: 8px; min-height: 60px;
+}

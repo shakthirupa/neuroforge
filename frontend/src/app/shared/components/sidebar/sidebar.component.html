@@ -1,0 +1,29 @@
+<nav class="sidebar">
+  <div class="sidebar-brand">
+    <span class="brand-icon">⬡</span>
+    <span class="brand-name">NeuroForge</span>
+  </div>
+
+  <div class="sidebar-user">
+    <div class="user-avatar">{{ auth.userFullName.charAt(0) || 'U' }}</div>
+    <div class="user-info">
+      <div class="user-name">{{ auth.userFullName }}</div>
+      <div class="user-role">{{ auth.primaryRole }}</div>
+    </div>
+  </div>
+
+  <ul class="nav-links">
+    <li><a routerLink="/dashboard" routerLinkActive="active"><span class="nav-icon">⊞</span> Dashboard</a></li>
+    <li><a routerLink="/projects" routerLinkActive="active"><span class="nav-icon">📁</span> Projects</a></li>
+    <li><a routerLink="/teams" routerLinkActive="active"><span class="nav-icon">👥</span> Teams</a></li>
+    <li><a routerLink="/sprints" routerLinkActive="active"><span class="nav-icon">🔄</span> Sprints</a></li>
+    <li><a routerLink="/tasks" routerLinkActive="active"><span class="nav-icon">✅</span> Tasks</a></li>
+    <li><a routerLink="/kanban" routerLinkActive="active"><span class="nav-icon">📋</span> Kanban Board</a></li>
+    <li *ngIf="isAdmin"><a routerLink="/users" routerLinkActive="active"><span class="nav-icon">🛡️</span> User Management</a></li>
+    <li><a routerLink="/profile/permissions" routerLinkActive="active"><span class="nav-icon">🔑</span> My Permissions</a></li>
+  </ul>
+
+  <div class="sidebar-footer">
+    <button class="logout-btn" (click)="logout()">⏻ Logout</button>
+  </div>
+</nav>

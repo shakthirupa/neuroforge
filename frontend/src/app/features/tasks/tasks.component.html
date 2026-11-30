@@ -1,0 +1,176 @@
+<div class="layout">
+  <app-sidebar></app-sidebar>
+  <main class="main-content">
+
+    <div class="page-header">
+      <div>
+        <h2>Tasks</h2>
+        <p class="page-sub">Track and manage all tasks across projects</p>
+      </div>
+      <button *ngIf="canManage" class="create-btn" (click)="openCreate()">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+        New Task
+      </button>
+    </div>
+
+    <!-- Modal -->
+    <div class="modal-overlay" *ngIf="showForm" (click)="showForm=false">
+      <div class="modal-card" style="width:620px" (click)="$event.stopPropagation()">
+        <div class="modal-header">
+          <h3>{{ editingTask ? 'Edit Task' : 'Create Task' }}</h3>
+          <button class="modal-close" (click)="showForm=false">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+          </button>
+        </div>
+        <form [formGroup]="form" (ngSubmit)="submit()">
+          <div class="field">
+            <label>Title *</label>
+            <input formControlName="title" placeholder="Task title" />
+            <span class="error" *ngIf="form.get('title')?.invalid && form.get('title')?.touched">Required</span>
+          </div>
+          <div class="field">
+            <label>Description</label>
+            <textarea formControlName="description" rows="2" placeholder="Optional description"></textarea>
+          </div>
+          <div class="form-row">
+            <div class="field">
+              <label>Project *</label>
+              <select formControlName="projectId">
+                <option value="">Select project</option>
+                <option *ngFor="let p of projects" [value]="p.id">{{ p.name }}</option>
+              </select>
+            </div>
+            <div class="field">
+              <label>Sprint</label>
+              <select formControlName="sprintId">
+                <option value="">No sprint</option>
+                <option *ngFor="let s of sprintsForProject(form.get('projectId')?.value)" [value]="s.id">{{ s.name }}</option>
+              </select>
+            </div>
+          </div>
+          <div class="form-row">
+            <div class="field">
+              <label>Priority *</label>
+              <select formControlName="priority">
+                <option *ngFor="let p of priorities" [value]="p">{{ p }}</option>
+              </select>
+            </div>
+            <div class="field">
+              <label>Status</label>
+              <select formControlName="status">
+                <option *ngFor="let s of statuses" [value]="s">{{ s }}</option>
+              </select>
+            </div>
+          </div>
+          <div class="form-row">
+            <div class="field">
+              <label>Assignee</label>
+              <select formControlName="assigneeId">
+                <option value="">Unassigned</option>
+                <option *ngFor="let u of users" [value]="u.id">{{ u.fullName }}</option>
+              </select>
+            </div>
+            <div class="field">
+              <label>Due Date</label>
+              <input type="date" formControlName="dueDate" />
+            </div>
+          </div>
+          <div class="form-row">
+            <div class="field">
+              <label>Story Points</label>
+              <select formControlName="storyPoints">
+                <option value="">— None —</option>
+                <option value="1">1</option>
+                <option value="2">2</option>
+                <option value="3">3</option>
+                <option value="5">5</option>
+                <option value="8">8</option>
+                <option value="13">13</option>
+                <option value="21">21</option>
+              </select>
+            </div>
+            <div class="field">
+              <label>Est. Hours</label>
+              <input type="number" formControlName="estimatedHours" min="0" placeholder="0" />
+            </div>
+          </div>
+          <div class="form-row">
+            <div class="field">
+              <label>Actual Hours</label>
+              <input type="number" formControlName="actualHours" min="0" placeholder="0" />
+            </div>
+          </div>
+          <div class="form-actions">
+            <button type="button" class="back-btn" (click)="showForm=false">Cancel</button>
+            <button type="submit" class="create-btn" [disabled]="form.invalid">Save Task</button>
+          </div>
+        </form>
+      </div>
+    </div>
+
+    <!-- Filters -->
+    <div class="filters">
+      <input class="search-input" [(ngModel)]="filterSearch" (input)="load()" placeholder="Search tasks..." />
+      <select class="status-select" [(ngModel)]="filterProjectId" (change)="load()">
+        <option value="">All Projects</option>
+        <option *ngFor="let p of projects" [value]="p.id">{{ p.name }}</option>
+      </select>
+      <select class="status-select" [(ngModel)]="filterStatus" (change)="load()">
+        <option value="">All Statuses</option>
+        <option *ngFor="let s of statuses" [value]="s">{{ s }}</option>
+      </select>
+      <select class="status-select" [(ngModel)]="filterPriority" (change)="load()">
+        <option value="">All Priorities</option>
+        <option *ngFor="let p of priorities" [value]="p">{{ p }}</option>
+      </select>
+    </div>
+
+    <div *ngIf="loading" class="loading">Loading tasks...</div>
+
+    <div class="empty-state" *ngIf="!loading && tasks.length === 0">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M9 12l2 2 4-4"/></svg>
+      <p>No tasks found.</p>
+    </div>
+
+    <div class="table-card" *ngIf="!loading && tasks.length > 0">
+      <div class="table-card-header">
+        <h3>Tasks <span style="color:#4a7a9b;font-weight:400">({{ tasks.length }})</span></h3>
+      </div>
+      <table>
+        <thead>
+          <tr>
+            <th>Title</th><th>Project</th><th>Sprint</th><th>Assignee</th>
+            <th>Priority</th><th>Status</th><th>SP</th><th>Due</th><th>Actions</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr *ngFor="let task of tasks" [class.overdue-row]="task.overdue">
+            <td>
+              <a [routerLink]="['/tasks', task.id]">{{ task.title }}</a>
+              <span class="overdue-tag" *ngIf="task.overdue">OVERDUE</span>
+            </td>
+            <td>{{ task.projectName }}</td>
+            <td>{{ task.sprintName || '—' }}</td>
+            <td>
+              <div class="owner-cell" *ngIf="task.assignee">
+                <span class="owner-avatar">{{ task.assignee.fullName.charAt(0) }}</span>
+                {{ task.assignee.fullName }}
+              </div>
+              <span *ngIf="!task.assignee" style="color:#4a7a9b">—</span>
+            </td>
+            <td><span class="priority-badge" [class]="priorityClass(task.priority)">{{ task.priority }}</span></td>
+            <td><span class="status-badge" [class]="statusClass(task.status)">{{ task.status }}</span></td>
+            <td style="color:#00d4ff;font-weight:600;text-align:center">{{ task.storyPoints ?? '—' }}</td>
+            <td style="color:#4a7a9b">{{ task.dueDate | date:'mediumDate' }}</td>
+            <td>
+              <button class="action-btn" (click)="viewDetail(task.id)">View</button>
+              <button class="action-btn" *ngIf="canManage" (click)="openEdit(task)">Edit</button>
+              <button class="action-btn danger" *ngIf="canManage" (click)="delete(task)">Delete</button>
+            </td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+  </main>
+</div>

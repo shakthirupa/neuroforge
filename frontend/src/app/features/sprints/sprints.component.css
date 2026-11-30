@@ -1,0 +1,51 @@
+.sprint-list { display: flex; flex-direction: column; gap: 14px; }
+
+.sprint-card {
+  background: #0d1b2a; border: 1px solid #0f2035;
+  border-radius: 12px; padding: 22px 24px;
+  transition: border-color 0.2s, transform 0.15s;
+}
+.sprint-card:hover { border-color: #1e3a5f; transform: translateY(-1px); }
+
+.sprint-header {
+  display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 12px;
+}
+.sprint-name { font-size: 15px; font-weight: 600; color: #e0f0ff; }
+.sprint-project { font-size: 12px; color: #4a7a9b; margin-top: 3px; }
+
+.sprint-goal {
+  font-size: 13px; color: #7ab3d4; margin-bottom: 14px;
+  padding: 8px 12px; background: rgba(0,212,255,0.05);
+  border-left: 2px solid #00d4ff; border-radius: 0 6px 6px 0;
+}
+
+.progress-row { display: flex; align-items: center; gap: 10px; margin-bottom: 8px; }
+.progress-track { flex: 1; height: 6px; background: #0a1628; border-radius: 3px; overflow: hidden; }
+.progress-fill {
+  height: 100%; background: linear-gradient(90deg, #0077b6, #00d4ff);
+  border-radius: 3px; transition: width 0.5s ease;
+}
+.progress-pct { font-size: 12px; color: #4a7a9b; width: 36px; text-align: right; flex-shrink: 0; }
+
+.sprint-stats {
+  display: flex; justify-content: space-between;
+  font-size: 12px; color: #4a7a9b; margin-bottom: 16px;
+}
+.card-actions { display: flex; gap: 8px; flex-wrap: wrap; }
+.date-row { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+
+.sp-summary {
+  display: flex; gap: 16px; margin-bottom: 12px;
+  padding: 10px 14px; background: rgba(0,119,182,0.08);
+  border-radius: 8px; border: 1px solid rgba(0,119,182,0.15);
+}
+.sp-item { display: flex; flex-direction: column; gap: 2px; }
+.sp-label { font-size: 10px; color: #4a7a9b; text-transform: uppercase; letter-spacing: 0.5px; }
+.sp-value { font-size: 14px; font-weight: 600; color: #7ab3d4; }
+.sp-value.completed { color: #00d4ff; }
+.sp-value.remaining { color: #f59e0b; }
+
+.analytics-btn { background: rgba(0,212,255,0.08) !important; color: #00d4ff !important; border-color: rgba(0,212,255,0.2) !important; }
+.analytics-btn:hover { background: rgba(0,212,255,0.15) !important; }
+
+.status-badge.cancelled { background: rgba(107,114,128,0.15); color: #9ca3af; border-color: rgba(107,114,128,0.3); }

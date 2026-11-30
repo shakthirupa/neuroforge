@@ -1,0 +1,47 @@
+.sub { font-size: 13px; color: #4a7a9b; display: block; margin-top: 4px; }
+
+.detail-grid {
+  display: grid;
+  grid-template-columns: 300px 1fr;
+  gap: 20px;
+}
+
+.info-card, .members-card {
+  background: #0d1b2a;
+  border: 1px solid #1e3a5f;
+  border-radius: 10px;
+  padding: 24px;
+}
+
+.info-card h3, .members-card h3 { color: #e0f0ff; font-size: 15px; margin-bottom: 16px; }
+
+.info-row {
+  display: flex;
+  justify-content: space-between;
+  padding: 8px 0;
+  border-bottom: 1px solid #0f2035;
+  font-size: 13px;
+}
+.info-row span:first-child { color: #4a7a9b; }
+.info-row span:last-child { color: #c0d8f0; }
+
+.desc { color: #4a7a9b; font-size: 13px; margin-top: 14px; line-height: 1.5; }
+
+.section-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 16px;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.add-member { display: flex; gap: 8px; align-items: center; }
+.add-member select {
+  background: #0a1628;
+  border: 1px solid #1e3a5f;
+  border-radius: 6px;
+  color: #e0f0ff;
+  padding: 7px 10px;
+  font-size: 13px;
+}

@@ -1,0 +1,57 @@
+<div class="layout">
+  <app-sidebar></app-sidebar>
+  <main class="main-content">
+    <div *ngIf="loading" class="loading">Loading...</div>
+    <ng-container *ngIf="!loading && team">
+      <div class="page-header">
+        <div>
+          <h2>{{ team.name }}</h2>
+          <span class="sub">{{ team.project?.name || 'No project assigned' }}</span>
+        </div>
+        <a routerLink="/teams" class="back-btn">← Back</a>
+      </div>
+
+      <div class="detail-grid">
+        <div class="info-card">
+          <h3>Team Info</h3>
+          <div class="info-row"><span>Lead</span><span>{{ team.lead?.fullName || '—' }}</span></div>
+          <div class="info-row"><span>Project</span><span>{{ team.project?.name || '—' }}</span></div>
+          <div class="info-row"><span>Members</span><span>{{ team.memberCount }}</span></div>
+          <div class="info-row"><span>Created</span><span>{{ team.createdAt | date:'mediumDate' }}</span></div>
+          <p class="desc">{{ team.description || 'No description.' }}</p>
+        </div>
+
+        <div class="members-card">
+          <div class="section-header">
+            <h3>Members</h3>
+            <div class="add-member" *ngIf="canManage">
+              <select [(ngModel)]="selectedUserId">
+                <option value="">Select user to add</option>
+                <option *ngFor="let u of availableUsers" [value]="u.id">{{ u.fullName }} ({{ u.role }})</option>
+              </select>
+              <button class="create-btn" (click)="addMember()" [disabled]="!selectedUserId">Add</button>
+            </div>
+          </div>
+
+          <div *ngIf="members.length === 0" class="empty-state">No members yet.</div>
+          <table *ngIf="members.length > 0">
+            <thead>
+              <tr><th>Name</th><th>Role</th><th>Tasks</th><th>Joined</th><th *ngIf="canManage"></th></tr>
+            </thead>
+            <tbody>
+              <tr *ngFor="let m of members">
+                <td>{{ m.user.fullName }}</td>
+                <td><span class="role-badge">{{ m.user.role }}</span></td>
+                <td>{{ m.taskCount }}</td>
+                <td>{{ m.joinedAt | date:'mediumDate' }}</td>
+                <td *ngIf="canManage">
+                  <button class="action-btn danger" (click)="removeMember(m.user.id)">Remove</button>
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </ng-container>
+  </main>
+</div>

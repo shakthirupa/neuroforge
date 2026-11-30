@@ -1,0 +1,47 @@
+.login-page {
+  min-height: 100vh;
+  background: #0a1628;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.login-card {
+  background: #0d1b2a;
+  border: 1px solid #1e3a5f;
+  border-radius: 12px;
+  padding: 48px 40px;
+  width: 400px;
+}
+.login-brand { text-align: center; margin-bottom: 32px; }
+.login-brand .brand-icon { font-size: 48px; color: #00d4ff; display: block; margin-bottom: 12px; }
+.login-brand h1 { color: #e0f0ff; font-size: 22px; margin: 0 0 8px; }
+.login-brand p { color: #7ab3d4; font-size: 13px; margin: 0; }
+.field { margin-bottom: 18px; }
+.field label { display: block; color: #7ab3d4; font-size: 13px; margin-bottom: 6px; }
+.field input {
+  width: 100%; padding: 10px 12px;
+  background: #0a1628; border: 1px solid #1e3a5f;
+  border-radius: 6px; color: #e0f0ff; font-size: 14px;
+  box-sizing: border-box;
+}
+.field input:focus { outline: none; border-color: #00d4ff; }
+.error { color: #ff4d6d; font-size: 12px; margin-top: 4px; display: block; }
+.login-error { color: #ff4d6d; font-size: 13px; margin-top: 12px; text-align: center; display: block; }
+.login-error a { color: #00d4ff; margin-left: 4px; }
+.login-btn {
+  width: 100%;
+  padding: 14px;
+  background: linear-gradient(135deg, #0077b6, #00d4ff);
+  border: none;
+  border-radius: 8px;
+  color: #fff;
+  font-size: 15px;
+  font-weight: 600;
+  cursor: pointer;
+  margin-top: 8px;
+  transition: opacity 0.2s;
+}
+.login-btn:hover { opacity: 0.9; }
+.login-btn:disabled { opacity: 0.5; cursor: not-allowed; }
+.register-link { color: #4a7a9b; font-size: 13px; margin-top: 16px; text-align: center; }
+.register-link a { color: #00d4ff; }

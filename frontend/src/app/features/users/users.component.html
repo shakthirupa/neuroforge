@@ -1,0 +1,105 @@
+<div class="layout">
+  <app-sidebar></app-sidebar>
+  <main class="main-content">
+
+    <div class="page-header">
+      <div>
+        <h2>User Management</h2>
+        <p class="page-sub">Manage roles and account status for all users</p>
+      </div>
+      <span class="role-badge">ADMIN</span>
+    </div>
+
+    <!-- Role Change Modal -->
+    <div class="modal-overlay" *ngIf="showRoleDialog" (click)="showRoleDialog=false">
+      <div class="modal-card" (click)="$event.stopPropagation()">
+        <div class="modal-header">
+          <h3>Change User Role</h3>
+          <button class="modal-close" (click)="showRoleDialog=false">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+          </button>
+        </div>
+        <div class="dialog-user-info" *ngIf="dialogUser">
+          <div class="dialog-avatar">{{ dialogUser.fullName.charAt(0) }}</div>
+          <div>
+            <div class="dialog-name">{{ dialogUser.fullName }}</div>
+            <div class="dialog-email">{{ dialogUser.email }}</div>
+          </div>
+        </div>
+        <div class="dialog-current">
+          Current role: <span class="role-chip">{{ roleLabel(dialogUser?.role!) }}</span>
+        </div>
+        <div class="field">
+          <label>New Role</label>
+          <select [(ngModel)]="dialogNewRole">
+            <option *ngFor="let r of roles" [value]="r">{{ roleLabel(r) }}</option>
+          </select>
+        </div>
+        <div class="field">
+          <label>Reason (optional)</label>
+          <input type="text" [(ngModel)]="dialogReason" placeholder="e.g. Promoted to Project Manager" />
+        </div>
+        <div class="dialog-warning" *ngIf="dialogNewRole !== dialogUser?.role">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
+          This will change the user's permissions. They must log in again for changes to take effect.
+        </div>
+        <div class="dialog-actions">
+          <button class="back-btn" (click)="showRoleDialog=false">Cancel</button>
+          <button class="create-btn" (click)="confirmRoleChange()" [disabled]="savingRole || dialogNewRole === dialogUser?.role">
+            {{ savingRole ? 'Saving...' : 'Confirm Change' }}
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <div class="filters">
+      <input type="text" placeholder="Search by name or email..." [(ngModel)]="search" (input)="applyFilter()" class="search-input" />
+      <select [(ngModel)]="roleFilter" (change)="applyFilter()" class="status-select">
+        <option value="">All Roles</option>
+        <option *ngFor="let r of roles" [value]="r">{{ roleLabel(r) }}</option>
+      </select>
+    </div>
+
+    <div *ngIf="loading" class="loading">Loading users...</div>
+
+    <div class="table-card" *ngIf="!loading">
+      <div class="table-card-header">
+        <h3>Users <span style="color:#4a7a9b;font-weight:400">({{ filtered.length }})</span></h3>
+      </div>
+      <div class="empty-state" *ngIf="filtered.length === 0">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="9" cy="7" r="4"/><path d="M3 21v-2a4 4 0 0 1 4-4h4a4 4 0 0 1 4 4v2"/></svg>
+        <p>No users found.</p>
+      </div>
+      <table *ngIf="filtered.length > 0">
+        <thead>
+          <tr><th>User</th><th>Email</th><th>Role</th><th>Status</th><th>Joined</th><th>Actions</th></tr>
+        </thead>
+        <tbody>
+          <tr *ngFor="let user of filtered">
+            <td>
+              <div class="user-cell">
+                <div class="user-avatar-sm">{{ user.fullName.charAt(0) }}</div>
+                {{ user.fullName }}
+              </div>
+            </td>
+            <td style="color:#7ab3d4">{{ user.email }}</td>
+            <td><span class="role-chip">{{ roleLabel(user.role) }}</span></td>
+            <td>
+              <span class="status-badge" [class.active]="user.active" [class.inactive]="!user.active">
+                {{ user.active ? 'Active' : 'Inactive' }}
+              </span>
+            </td>
+            <td style="color:#4a7a9b">{{ user.createdAt | date:'mediumDate' }}</td>
+            <td>
+              <button class="action-btn" (click)="openRoleDialog(user)">Change Role</button>
+              <button class="action-btn" [class.danger]="user.active" (click)="toggleStatus(user)">
+                {{ user.active ? 'Deactivate' : 'Activate' }}
+              </button>
+            </td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+  </main>
+</div>

@@ -1,0 +1,92 @@
+<div class="layout">
+  <app-sidebar></app-sidebar>
+  <main class="kanban-main">
+
+    <div class="page-header">
+      <div>
+        <h2>Kanban Board</h2>
+        <p class="page-sub">Drag and drop tasks to update their status</p>
+      </div>
+    </div>
+
+    <div class="kanban-filters">
+      <input class="search-input" [(ngModel)]="filterSearch" (input)="load()" placeholder="Search tasks..." />
+      <select class="status-select" [(ngModel)]="filterProjectId" (change)="filterSprintId=''; load()">
+        <option value="">All Projects</option>
+        <option *ngFor="let p of projects" [value]="p.id">{{ p.name }}</option>
+      </select>
+      <select class="status-select" [(ngModel)]="filterSprintId" (change)="load()">
+        <option value="">All Sprints</option>
+        <option *ngFor="let s of sprintsForProject(filterProjectId)" [value]="s.id">{{ s.name }}</option>
+      </select>
+      <select class="status-select" [(ngModel)]="filterAssigneeId" (change)="load()">
+        <option value="">All Assignees</option>
+        <option *ngFor="let u of users" [value]="u.id">{{ u.fullName }}</option>
+      </select>
+      <select class="status-select" [(ngModel)]="filterPriority" (change)="load()">
+        <option value="">All Priorities</option>
+        <option value="LOW">Low</option>
+        <option value="MEDIUM">Medium</option>
+        <option value="HIGH">High</option>
+        <option value="CRITICAL">Critical</option>
+      </select>
+    </div>
+
+    <div *ngIf="loading" class="loading">Loading board...</div>
+
+    <div class="kanban-board" *ngIf="!loading" cdkDropListGroup>
+      <div class="kanban-column" *ngFor="let col of columns">
+        <div class="col-header" [class]="col.colorClass">
+          <span class="col-title">{{ col.label }}</span>
+          <span class="col-count">{{ col.tasks.length }}</span>
+        </div>
+
+        <div class="col-body"
+          cdkDropList
+          [id]="col.status"
+          [cdkDropListData]="col.tasks"
+          [cdkDropListConnectedTo]="columnIds"
+          (cdkDropListDropped)="drop($event, col)">
+
+          <div *ngIf="col.tasks.length === 0" class="col-empty">Drop tasks here</div>
+
+          <div class="task-card"
+            *ngFor="let task of col.tasks"
+            cdkDrag
+            [cdkDragData]="task"
+            (click)="openTask(task)">
+
+            <div class="task-card-header">
+              <span class="task-id">#{{ task.id.substring(0,8) }}</span>
+              <span class="priority-dot" [class]="priorityClass(task.priority)" [title]="task.priority"></span>
+            </div>
+
+            <div class="task-title">{{ task.title }}</div>
+
+            <div class="task-meta">
+              <span class="task-project">{{ task.projectName }}</span>
+              <span class="task-sprint" *ngIf="task.sprintName">{{ task.sprintName }}</span>
+            </div>
+
+            <div class="task-footer">
+              <span class="task-assignee" *ngIf="task.assignee">
+                <span class="assignee-avatar">{{ task.assignee.fullName.charAt(0) }}</span>
+                {{ task.assignee.fullName }}
+              </span>
+              <span class="task-assignee unassigned" *ngIf="!task.assignee">Unassigned</span>
+              <div class="task-footer-right">
+                <span class="story-points" *ngIf="task.storyPoints">{{ task.storyPoints }} SP</span>
+                <span class="due-date" [class.overdue]="task.overdue" *ngIf="task.dueDate">
+                  {{ task.dueDate | date:'MMM d' }}
+                </span>
+              </div>
+            </div>
+
+            <div class="drag-placeholder" *cdkDragPlaceholder></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+  </main>
+</div>

@@ -1,0 +1,87 @@
+.sub { font-size: 13px; color: #4a7a9b; display: block; margin-top: 3px; }
+
+.role-summary-card {
+  background: #0D1B2A; border: 1px solid #243B53;
+  border-radius: 14px; padding: 24px 28px;
+  display: flex; justify-content: space-between; align-items: flex-start;
+  gap: 24px; margin-bottom: 20px;
+}
+.role-summary-left { display: flex; align-items: flex-start; gap: 16px; }
+.role-icon {
+  width: 52px; height: 52px; flex-shrink: 0;
+  background: #102238; border: 1px solid #397BFF44;
+  border-radius: 12px; display: flex; align-items: center; justify-content: center; color: #00D4FF;
+}
+.role-icon svg { width: 26px; height: 26px; }
+.role-display-name { font-size: 18px; font-weight: 700; color: #F4F8FC; margin-bottom: 3px; }
+.role-identifier { font-size: 12px; color: #4a7a9b; margin-bottom: 8px; }
+.access-badge {
+  display: inline-block; background: #0a2540; color: #00D4FF;
+  border: 1px solid #00D4FF44; padding: 3px 12px; border-radius: 20px; font-size: 11px; font-weight: 600;
+}
+
+.role-summary-right {
+  display: flex; flex-direction: column; gap: 8px;
+  background: #102238; border: 1px solid #243B53;
+  border-radius: 10px; padding: 14px; min-width: 200px;
+}
+.info-row { display: flex; flex-direction: column; gap: 1px; }
+.info-row span:first-child { font-size: 11px; color: #4a7a9b; text-transform: uppercase; letter-spacing: 0.5px; }
+.info-row span:last-child { font-size: 13px; color: #F4F8FC; }
+
+.perm-grid {
+  display: grid; grid-template-columns: 1fr 1fr;
+  gap: 16px;
+}
+
+.perm-card {
+  background: #0D1B2A; border: 1px solid #243B53;
+  border-radius: 12px; padding: 20px;
+}
+
+.card-header {
+  display: flex; align-items: center; gap: 8px;
+  font-size: 12px; font-weight: 700; color: #F4F8FC;
+  text-transform: uppercase; letter-spacing: 0.6px; margin-bottom: 14px;
+}
+.card-header svg { width: 15px; height: 15px; color: #00D4FF; flex-shrink: 0; }
+.card-header.green svg { color: #00c896; }
+.card-header.warn { color: #ffd166; }
+.card-header.warn svg { color: #ffd166; }
+
+.item-list { list-style: none; padding: 0; margin: 0; display: flex; flex-direction: column; gap: 8px; }
+.item-list li { display: flex; align-items: flex-start; gap: 8px; font-size: 13px; color: #9BAEC2; }
+.item-list li svg { width: 14px; height: 14px; flex-shrink: 0; margin-top: 2px; }
+.item-list.allowed li svg { color: #00c896; }
+.item-list.restricted li svg { color: #ff4d6d; }
+.item-list.approval li svg { color: #ffd166; }
+
+.module-list { display: flex; flex-direction: column; gap: 8px; }
+.module-row {
+  display: flex; justify-content: space-between; align-items: center;
+  padding: 8px 10px; background: #102238; border-radius: 6px;
+}
+.module-name { font-size: 13px; color: #F4F8FC; }
+.module-badge {
+  font-size: 10px; font-weight: 600; padding: 2px 8px; border-radius: 10px;
+  background: #0a2540; color: #00D4FF; border: 1px solid #00D4FF44;
+}
+.module-badge.coming-soon { background: #1a1a00; color: #ffd166; border-color: #ffd16644; }
+
+.policy-card { grid-column: 1 / -1; border-color: #397BFF44; }
+.policy-text { font-size: 13px; color: #9BAEC2; line-height: 1.7; margin: 0 0 14px; }
+.contact-admin {
+  display: flex; align-items: center; gap: 8px;
+  background: #102238; border: 1px solid #243B53;
+  border-radius: 8px; padding: 12px;
+  font-size: 13px; color: #9BAEC2;
+}
+.contact-admin svg { width: 16px; height: 16px; color: #00D4FF; flex-shrink: 0; }
+.contact-admin strong { color: #F4F8FC; }
+
+@media (max-width: 768px) {
+  .role-summary-card { flex-direction: column; }
+  .role-summary-right { min-width: unset; width: 100%; }
+  .perm-grid { grid-template-columns: 1fr; }
+  .policy-card { grid-column: 1; }
+}
