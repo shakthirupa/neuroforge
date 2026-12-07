@@ -1,0 +1,77 @@
+<div class="layout">
+  <app-sidebar></app-sidebar>
+  <main class="main-content">
+
+    <div class="page-header">
+      <div>
+        <h2>Reports &amp; Analytics</h2>
+        <p class="page-sub">Full system overview — projects, users, teams, builds and uptime</p>
+      </div>
+      <span class="role-badge">ADMIN</span>
+    </div>
+
+    <div *ngIf="loading" class="loading">Loading reports...</div>
+
+    <ng-container *ngIf="!loading && summary">
+
+      <!-- KPI Cards -->
+      <div class="kpi-grid">
+        <div class="kpi-card">
+          <div class="kpi-icon projects"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M2 7l10-5 10 5v10l-10 5L2 17V7z"/></svg></div>
+          <div class="kpi-val">{{ summary.totalProjects }}</div>
+          <div class="kpi-label">Total Projects</div>
+          <div class="kpi-sub">{{ summary.activeProjects }} active</div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-icon users"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="9" cy="7" r="4"/><path d="M3 21v-2a4 4 0 0 1 4-4h4a4 4 0 0 1 4 4v2"/></svg></div>
+          <div class="kpi-val">{{ summary.totalUsers }}</div>
+          <div class="kpi-label">Total Users</div>
+          <div class="kpi-sub">{{ summary.activeUsers }} active</div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-icon teams"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="9" cy="7" r="3"/><circle cx="17" cy="9" r="2.5"/><path d="M3 21v-1a6 6 0 0 1 6-6h2a6 6 0 0 1 6 6v1"/></svg></div>
+          <div class="kpi-val">{{ summary.totalTeams }}</div>
+          <div class="kpi-label">Teams</div>
+          <div class="kpi-sub">{{ summary.totalSprints }} sprints</div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-icon builds"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 2L2 7l10 5 10-5-10-5z"/><path d="M2 17l10 5 10-5M2 12l10 5 10-5"/></svg></div>
+          <div class="kpi-val">{{ summary.totalBuilds }}</div>
+          <div class="kpi-label">Total Builds</div>
+          <div class="kpi-sub">{{ summary.successRate }}% success rate</div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-icon tasks"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg></div>
+          <div class="kpi-val">{{ summary.totalTasks }}</div>
+          <div class="kpi-label">Total Tasks</div>
+          <div class="kpi-sub">{{ summary.completedTasks }} completed</div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-icon uptime"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg></div>
+          <div class="kpi-val">{{ summary.uptime }}%</div>
+          <div class="kpi-label">System Uptime</div>
+          <div class="kpi-sub">MTTR: {{ summary.mttr }}</div>
+        </div>
+      </div>
+
+      <!-- Export -->
+      <div class="table-card">
+        <div class="table-card-header">
+          <h3>Export Reports</h3>
+        </div>
+        <div class="export-grid">
+          <div class="export-item" *ngFor="let r of ['projects','users','tasks','sprints','builds']">
+            <div class="export-name">{{ r | titlecase }} Report</div>
+            <div class="export-desc">Full {{ r }} data export as JSON</div>
+            <button class="action-btn" (click)="exportReport(r)" [disabled]="exporting">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+              {{ exporting ? 'Exporting...' : 'Export' }}
+            </button>
+          </div>
+        </div>
+      </div>
+
+    </ng-container>
+
+  </main>
+</div>

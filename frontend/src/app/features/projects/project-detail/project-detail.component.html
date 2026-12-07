@@ -29,6 +29,20 @@
             <span class="detail-value">{{ project.owner?.fullName }}</span>
           </div>
           <div class="detail-item">
+            <span class="detail-label">Team</span>
+            <span class="detail-value">
+              <ng-container *ngIf="project.team; else noTeam">
+                {{ project.team.name }}
+                <span *ngIf="project.team.lead"> — Lead: {{ project.team.lead.fullName }}</span>
+              </ng-container>
+              <ng-template #noTeam>—</ng-template>
+            </span>
+          </div>
+          <div class="detail-item">
+            <span class="detail-label">Priority</span>
+            <span class="detail-value">{{ project.priority }}</span>
+          </div>
+          <div class="detail-item">
             <span class="detail-label">Start Date</span>
             <span class="detail-value">{{ project.startDate | date:'mediumDate' }}</span>
           </div>
@@ -63,6 +77,12 @@
               <label>Status</label>
               <select formControlName="status">
                 <option *ngFor="let s of statuses" [value]="s">{{ s }}</option>
+              </select>
+            </div>
+            <div class="field">
+              <label>Priority</label>
+              <select formControlName="priority">
+                <option *ngFor="let p of priorities" [value]="p">{{ p }}</option>
               </select>
             </div>
             <div class="field">
@@ -113,6 +133,61 @@
           </tbody>
         </table>
       </div>
+
+      <!-- Milestones Section -->
+      <div class="members-card">
+        <div class="members-header">
+          <h3>Milestones ({{ milestones.length }})</h3>
+          <button *ngIf="canManage && !addingMilestone" class="add-btn" (click)="openAddMilestone()">+ Add Milestone</button>
+        </div>
+
+        <!-- Milestone Form -->
+        <div class="form-card" *ngIf="addingMilestone && milestoneForm">
+          <form [formGroup]="milestoneForm" (ngSubmit)="saveMilestone()">
+            <div class="field-row">
+              <div class="field">
+                <label>Name</label>
+                <input formControlName="name" type="text" placeholder="e.g. Beta Release" />
+              </div>
+              <div class="field">
+                <label>Due Date</label>
+                <input formControlName="dueDate" type="date" />
+              </div>
+              <div class="field">
+                <label>Status</label>
+                <select formControlName="status">
+                  <option *ngFor="let s of milestoneStatuses" [value]="s">{{ s }}</option>
+                </select>
+              </div>
+            </div>
+            <div class="form-actions">
+              <button type="button" class="cancel-btn" (click)="addingMilestone = false">Cancel</button>
+              <button type="submit" class="submit-btn" [disabled]="milestoneForm.invalid">
+                {{ editingMilestone ? 'Update' : 'Create' }} Milestone
+              </button>
+            </div>
+          </form>
+        </div>
+
+        <div *ngIf="milestones.length === 0 && !addingMilestone" class="empty-state">No milestones yet.</div>
+        <table *ngIf="milestones.length > 0">
+          <thead>
+            <tr><th>Name</th><th>Due Date</th><th>Status</th><th *ngIf="canManage">Actions</th></tr>
+          </thead>
+          <tbody>
+            <tr *ngFor="let m of milestones">
+              <td>{{ m.name }}</td>
+              <td>{{ m.dueDate | date:'mediumDate' }}</td>
+              <td><span class="role-tag">{{ m.status }}</span></td>
+              <td *ngIf="canManage">
+                <button class="action-btn" (click)="openEditMilestone(m)">Edit</button>
+                <button class="action-btn danger" (click)="deleteMilestone(m.id)">Delete</button>
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
     </ng-container>
 
     <div *ngIf="!loading && !project" class="empty-state">Project not found.</div>

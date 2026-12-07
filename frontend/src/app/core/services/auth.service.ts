@@ -1,59 +1,102 @@
 import { Injectable } from '@angular/core';
-import { HttpClient } from '@angular/common/http';
+import { HttpClient, HttpHeaders } from '@angular/common/http';
 import { Router } from '@angular/router';
-import { Observable, tap } from 'rxjs';
 import { environment } from '../../../environments/environment';
 import { Role } from '../models/models';
+import { firstValueFrom } from 'rxjs';
 
-interface LoginResponse {
-  token: string;
-  user: { id: string; fullName: string; email: string; role: Role; active: boolean; createdAt: string };
-}
+const TOKEN_KEY = 'kc_access_token';
+const REFRESH_KEY = 'kc_refresh_token';
 
 @Injectable({ providedIn: 'root' })
 export class AuthService {
-  private readonly TOKEN_KEY = 'nf_token';
-  private readonly USER_KEY = 'nf_user';
+  private _user: { id: string; fullName: string; email: string; role: Role; active: boolean; createdAt: string } | null = null;
+  private _refreshTimer: any;
 
   constructor(private http: HttpClient, private router: Router) {}
 
   initialize(): Promise<void> {
+    if (this.accessToken && !this.isTokenExpired()) {
+      return this.syncProfile().catch(() => { this.clearTokens(); });
+    }
+    this.clearTokens();
     return Promise.resolve();
   }
 
-  login(email: string, password: string): Observable<LoginResponse> {
-    return this.http.post<LoginResponse>(`${environment.apiUrl}/auth/login`, { email, password }).pipe(
-      tap(res => {
-        localStorage.setItem(this.TOKEN_KEY, res.token);
-        localStorage.setItem(this.USER_KEY, JSON.stringify(res.user));
+  async login(email: string, password: string, adminPortal = false): Promise<void> {
+    const body = new URLSearchParams({
+      grant_type: 'password',
+      client_id: environment.keycloak.clientId,
+      username: email,
+      password,
+      scope: adminPortal ? 'openid profile email admin_portal' : 'openid profile email'
+    });
+    const tokenUrl = `${environment.keycloak.issuer}/protocol/openid-connect/token`;
+    const res = await firstValueFrom(
+      this.http.post<any>(tokenUrl, body.toString(), {
+        headers: new HttpHeaders({ 'Content-Type': 'application/x-www-form-urlencoded' })
       })
     );
+    localStorage.setItem(TOKEN_KEY, res.access_token);
+    localStorage.setItem(REFRESH_KEY, res.refresh_token);
+    this.scheduleRefresh(res.expires_in);
+    await this.syncProfile();
+  }
+
+  private scheduleRefresh(expiresIn: number): void {
+    clearTimeout(this._refreshTimer);
+    this._refreshTimer = setTimeout(() => this.refreshToken(), (expiresIn - 30) * 1000);
+  }
+
+  private async refreshToken(): Promise<void> {
+    const refresh = localStorage.getItem(REFRESH_KEY);
+    if (!refresh) return;
+    try {
+      const body = new URLSearchParams({
+        grant_type: 'refresh_token',
+        client_id: environment.keycloak.clientId,
+        refresh_token: refresh
+      });
+      const tokenUrl = `${environment.keycloak.issuer}/protocol/openid-connect/token`;
+      const res = await firstValueFrom(
+        this.http.post<any>(tokenUrl, body.toString(), {
+          headers: new HttpHeaders({ 'Content-Type': 'application/x-www-form-urlencoded' })
+        })
+      );
+      localStorage.setItem(TOKEN_KEY, res.access_token);
+      localStorage.setItem(REFRESH_KEY, res.refresh_token);
+      this.scheduleRefresh(res.expires_in);
+    } catch { this.clearTokens(); }
+  }
+
+  private syncProfile(): Promise<void> {
+    return firstValueFrom(this.http.post<any>(`${environment.apiUrl}/auth/sync`, {}))
+      .then(user => { this._user = user; });
   }
 
   logout(): void {
-    localStorage.removeItem(this.TOKEN_KEY);
-    localStorage.removeItem(this.USER_KEY);
+    this._user = null;
+    this.clearTokens();
     this.router.navigate(['/login']);
   }
 
-  get isLoggedIn(): boolean {
-    const token = this.accessToken;
-    if (!token) return false;
+  private clearTokens(): void {
+    localStorage.removeItem(TOKEN_KEY);
+    localStorage.removeItem(REFRESH_KEY);
+    clearTimeout(this._refreshTimer);
+  }
+
+  get isLoggedIn(): boolean { return !!this.accessToken && !this.isTokenExpired(); }
+
+  get accessToken(): string { return localStorage.getItem(TOKEN_KEY) ?? ''; }
+
+  private isTokenExpired(): boolean {
+    const token = localStorage.getItem(TOKEN_KEY);
+    if (!token) return true;
     try {
-      const payload = JSON.parse(atob(token.split('.')[1]));
-      return payload.exp * 1000 > Date.now();
-    } catch {
-      return false;
-    }
-  }
-
-  get accessToken(): string {
-    return localStorage.getItem(this.TOKEN_KEY) ?? '';
-  }
-
-  private get storedUser(): LoginResponse['user'] | null {
-    const raw = localStorage.getItem(this.USER_KEY);
-    return raw ? JSON.parse(raw) : null;
+      const exp = JSON.parse(atob(token.split('.')[1]))?.exp;
+      return !exp || Date.now() / 1000 > exp;
+    } catch { return true; }
   }
 
   get userRoles(): Role[] {
@@ -62,28 +105,26 @@ export class AuthService {
     try {
       const payload = JSON.parse(atob(token.split('.')[1]));
       return (payload['roles'] ?? []) as Role[];
-    } catch {
-      return [];
-    }
+    } catch { return []; }
   }
 
   get primaryRole(): Role | null {
-    const priority: Role[] = ['ADMIN', 'PROJECT_MANAGER', 'DEVELOPER', 'TESTER', 'DEVOPS_ENGINEER'];
-    const roles = this.userRoles;
-    return priority.find(r => roles.includes(r)) ?? null;
+    const priority: Role[] = ['ADMIN', 'PROJECT_MANAGER', 'SCRUM_MASTER', 'TECH_LEAD', 'DEVELOPER', 'TESTER', 'DEVOPS_ENGINEER', 'BUSINESS_ANALYST'];
+    return priority.find(r => this.userRoles.includes(r)) ?? null;
   }
 
-  get userId(): string {
-    return this.storedUser?.id ?? '';
+  get primaryRoleDisplay(): string {
+    const labels: Record<string, string> = {
+      ADMIN: 'Admin', PROJECT_MANAGER: 'Project Manager', SCRUM_MASTER: 'Scrum Master',
+      TECH_LEAD: 'Tech Lead', DEVELOPER: 'Developer', TESTER: 'Tester',
+      DEVOPS_ENGINEER: 'DevOps Engineer', BUSINESS_ANALYST: 'Business Analyst'
+    };
+    return labels[this.primaryRole ?? ''] ?? (this.primaryRole ?? '');
   }
 
-  get userEmail(): string {
-    return this.storedUser?.email ?? '';
-  }
-
-  get userFullName(): string {
-    return this.storedUser?.fullName ?? '';
-  }
+  get userId(): string { return this._user?.id ?? ''; }
+  get userEmail(): string { return this._user?.email ?? ''; }
+  get userFullName(): string { return this._user?.fullName ?? ''; }
 
   hasRole(...roles: Role[]): boolean {
     return roles.some(r => this.userRoles.includes(r));

@@ -1,212 +1,110 @@
-
-<!-- INITIAL SPLASH SCREEN -->
+<!-- Splash loader -->
 <div class="splash-screen" *ngIf="showSplash">
   <div class="splash-content">
-    <div class="hex-ring">
-      <div class="hex-icon">⬡</div>
+    <div class="splash-logo">
+      <svg viewBox="0 0 48 48" fill="none">
+        <polygon points="24,3 45,15 45,33 24,45 3,33 3,15" fill="none" stroke="#00d4ff" stroke-width="1.5"/>
+        <polygon points="24,11 37,18 37,30 24,37 11,30 11,18" fill="rgba(0,212,255,0.08)" stroke="#00d4ff" stroke-width="1"/>
+        <circle cx="24" cy="24" r="5" fill="#00d4ff"/>
+        <circle cx="24" cy="24" r="2" fill="#050d18"/>
+      </svg>
     </div>
-
-    <h1>NeuroForge<span class="accent">Nexus</span></h1>
-    <p>Enterprise Software Lifecycle & DevOps Management</p>
-
-    <div class="progress-bar">
-      <div class="progress-fill"></div>
-    </div>
-
-    <span class="splash-version">v1.0 — Milestone 2</span>
+    <h1>NeuroForge<span>Nexus</span></h1>
+    <p>Enterprise Software Lifecycle Platform</p>
+    <div class="progress-bar"><div class="progress-fill"></div></div>
+    <span class="splash-version">v1.0 · Milestone 2</span>
   </div>
 </div>
 
-<!-- LANDING PAGE -->
+<!-- Landing page -->
 <div class="landing-screen" *ngIf="showLanding">
+  <div class="bg-grid"></div>
+  <div class="bg-glow"></div>
 
-  <!-- Background effects -->
-  <div class="background-grid"></div>
-  <div class="wave wave-top"></div>
-  <div class="wave wave-right"></div>
-  <div class="wave wave-bottom"></div>
-  <div class="particle-field"></div>
-
-  <!-- Navigation -->
+  <!-- Navbar -->
   <header class="navbar">
-
     <div class="brand">
-      <span class="brand-icon">⬡</span>
-      <span class="brand-name">
-        NeuroForge<span class="accent">Nexus</span>
-      </span>
+      <div class="brand-logo">
+        <svg viewBox="0 0 48 48" fill="none">
+          <polygon points="24,3 45,15 45,33 24,45 3,33 3,15" fill="none" stroke="#00d4ff" stroke-width="1.5"/>
+          <polygon points="24,11 37,18 37,30 24,37 11,30 11,18" fill="rgba(0,212,255,0.08)" stroke="#00d4ff" stroke-width="1"/>
+          <circle cx="24" cy="24" r="4" fill="#00d4ff"/>
+        </svg>
+      </div>
+      <span class="brand-name">NeuroForge<span>Nexus</span></span>
     </div>
-
     <nav class="nav-links">
       <a href="#features">Features</a>
       <a href="#workflow">Workflow</a>
-      <a href="#about">About</a>
     </nav>
-
+    <div class="nav-actions">
+      <button class="nav-btn-ghost" (click)="goTo('/login')">Sign In</button>
+      <button class="nav-btn-primary" (click)="goTo('/register')">Get Started</button>
+    </div>
   </header>
 
-  <!-- Main Hero -->
-  <main class="hero-container">
-
-    <!-- Central Logo -->
-    <div class="hero-logo">
-      <div class="logo-hexagon">
-        <svg viewBox="0 0 100 100" fill="none">
-          <path
-            d="M50 12 L80 29 L50 46 L20 29 Z"
-            fill="#00DFFF"
-          />
-          <path
-            d="M20 37 L50 54 L80 37 L80 48 L50 66 L20 49 Z"
-            fill="#00C8F5"
-          />
-          <path
-            d="M20 56 L50 73 L80 56 L80 67 L50 85 L20 68 Z"
-            fill="#00A9DF"
-          />
-        </svg>
-      </div>
+  <!-- Hero -->
+  <main class="hero">
+    <div class="hero-badge">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M13 2L3 14h9l-1 8 10-12h-9l1-8z"/></svg>
+      Enterprise DevOps Platform
     </div>
 
-    <!-- Brand Title -->
     <h1 class="hero-title">
-      NeuroForge<span class="accent">Nexus</span>
+      Ship software<br><span>faster, together</span>
     </h1>
 
-    <p class="hero-subtitle">
-      Enterprise Software Lifecycle & DevOps Management
+    <p class="hero-sub">
+      Plan sprints, track tasks, manage teams and monitor delivery — all in one unified workspace.
     </p>
 
-    <div class="title-divider"></div>
-
-    <!-- Workflow -->
-    <div class="workflow" id="workflow">
-      <span>Plan</span>
-      <span class="dot">•</span>
-      <span>Build</span>
-      <span class="dot">•</span>
-      <span>Test</span>
-      <span class="dot">•</span>
-      <span>Deploy</span>
-      <span class="dot">•</span>
-      <span>Monitor</span>
+    <div class="hero-actions" id="workflow">
+      <button class="btn-primary" (click)="goTo('/login')">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4"/><polyline points="10 17 15 12 10 7"/><line x1="15" y1="12" x2="3" y2="12"/></svg>
+        Sign In
+      </button>
+      <button class="btn-secondary" (click)="goTo('/register')">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="9" cy="8" r="4"/><path d="M3 21v-2a6 6 0 0 1 12 0v2"/><path d="M19 8v6M16 11h6"/></svg>
+        Create Account
+      </button>
     </div>
 
-    <!-- Action Buttons -->
-    <div class="hero-actions">
-
-      <button
-        class="btn-primary"
-        (click)="goTo('/login')">
-
-        <svg viewBox="0 0 24 24"
-          fill="none"
-          stroke="currentColor"
-          stroke-width="2.5">
-
-          <path d="M15 17l5-5-5-5"/>
-          <path d="M20 12H9"/>
-          <path d="M12 4H5a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h7"/>
-        </svg>
-
-        <span>Sign In</span>
-      </button>
-
-      <button
-        class="btn-secondary"
-        (click)="goTo('/register')">
-
-        <svg viewBox="0 0 24 24"
-          fill="none"
-          stroke="currentColor"
-          stroke-width="2.3">
-
-          <circle cx="9" cy="8" r="4"/>
-          <path d="M3 21v-2a6 6 0 0 1 12 0v2"/>
-          <path d="M19 8v6"/>
-          <path d="M16 11h6"/>
-        </svg>
-
-        <span>Create Account</span>
-      </button>
-
-    </div>
-
-    <!-- Feature Cards -->
+    <!-- Feature cards -->
     <section class="features" id="features">
-
-      <!-- Project Management -->
       <div class="feature-card">
-
-        <div class="feature-icon">
-          <svg viewBox="0 0 48 48"
-            fill="none"
-            stroke="currentColor"
-            stroke-width="3">
-
-            <path d="M24 5L42 15L24 25L6 15Z"/>
-            <path d="M6 23L24 33L42 23"/>
-            <path d="M6 31L24 41L42 31"/>
-          </svg>
+        <div class="feature-icon blue">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M2 7l10-5 10 5v10l-10 5L2 17V7z"/><path d="M12 2v20M2 7l10 5 10-5"/></svg>
         </div>
-
         <h3>Project Management</h3>
-        <p>Plan and track projects efficiently</p>
-
+        <p>Create, track and deliver projects with full lifecycle visibility</p>
       </div>
-
-      <!-- Team Collaboration -->
       <div class="feature-card">
-
-        <div class="feature-icon">
-          <svg viewBox="0 0 48 48"
-            fill="none"
-            stroke="currentColor"
-            stroke-width="2.8"
-            stroke-linecap="round">
-
-            <circle cx="18" cy="15" r="7"/>
-            <circle cx="32" cy="17" r="6"/>
-
-            <path d="M4 40V36C4 28 10 24 18 24C26 24 32 28 32 36V40Z"/>
-            <path d="M31 27C38 27 44 31 44 39V40H36"/>
-          </svg>
+        <div class="feature-icon cyan">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M13 2L3 14h9l-1 8 10-12h-9l1-8z"/></svg>
         </div>
-
+        <h3>Sprint Boards</h3>
+        <p>Agile sprints with Kanban boards, burndown charts and velocity tracking</p>
+      </div>
+      <div class="feature-card">
+        <div class="feature-icon purple">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="9" cy="7" r="3"/><circle cx="17" cy="9" r="2.5"/><path d="M3 21v-1a6 6 0 0 1 6-6h2a6 6 0 0 1 6 6v1"/><path d="M19 21v-1a4 4 0 0 0-2-3.46"/></svg>
+        </div>
         <h3>Team Collaboration</h3>
-        <p>Work together seamlessly</p>
-
+        <p>Role-based access, team management and real-time task assignment</p>
       </div>
-
-      <!-- Live Dashboard -->
-      <div class="feature-card">
-
-        <div class="feature-icon">
-          <svg viewBox="0 0 48 48"
-            fill="none"
-            stroke="currentColor"
-            stroke-width="3"
-            stroke-linejoin="round">
-
-            <rect x="5" y="27" width="9" height="15" rx="1"/>
-            <rect x="20" y="17" width="9" height="25" rx="1"/>
-            <rect x="35" y="6" width="9" height="36" rx="1"/>
-          </svg>
-        </div>
-
-        <h3>Live Dashboard</h3>
-        <p>Monitor progress in real time</p>
-
-      </div>
-
     </section>
-
   </main>
 
-  <footer class="landing-footer" id="about">
-    <span>NEUROFORGE NEXUS</span>
-    <span>ENGINEERED FOR BETTER SOFTWARE DELIVERY</span>
-    <span>v1.0 — MILESTONE 2</span>
+  <footer class="landing-footer">
+    <div class="footer-brand">
+      <svg viewBox="0 0 48 48" fill="none"><polygon points="24,3 45,15 45,33 24,45 3,33 3,15" fill="none" stroke="#1a3350" stroke-width="2"/><circle cx="24" cy="24" r="4" fill="#1a3350"/></svg>
+      <span>NEUROFORGE NEXUS</span>
+    </div>
+    <div class="footer-links">
+      <a href="#">Privacy</a>
+      <a href="#">Terms</a>
+      <a href="#">Docs</a>
+    </div>
+    <span class="footer-version">v1.0 · Milestone 2</span>
   </footer>
-
 </div>

@@ -7,6 +7,7 @@ import com.neuroforge.nexus.exception.ConflictException;
 import com.neuroforge.nexus.exception.ResourceNotFoundException;
 import com.neuroforge.nexus.repository.ProjectMemberRepository;
 import com.neuroforge.nexus.repository.ProjectRepository;
+import com.neuroforge.nexus.repository.TeamRepository;
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -19,12 +20,20 @@ public class ProjectService {
 
     private final ProjectRepository projectRepo;
     private final ProjectMemberRepository memberRepo;
+    private final TeamRepository teamRepo;
     private final UserService userService;
 
-    public ProjectService(ProjectRepository projectRepo, ProjectMemberRepository memberRepo, UserService userService) {
+    public ProjectService(ProjectRepository projectRepo, ProjectMemberRepository memberRepo,
+                          TeamRepository teamRepo, UserService userService) {
         this.projectRepo = projectRepo;
         this.memberRepo = memberRepo;
+        this.teamRepo = teamRepo;
         this.userService = userService;
+    }
+
+    private ProjectDto.Response toResponse(Project project) {
+        Team team = teamRepo.findByProjectId(project.getId()).stream().findFirst().orElse(null);
+        return ProjectDto.Response.from(project, team);
     }
 
     @Transactional
@@ -34,6 +43,7 @@ public class ProjectService {
         project.setDescription(request.description());
         project.setOwner(owner);
         project.setStatus(request.status() != null ? request.status() : ProjectStatus.PLANNING);
+        project.setPriority(request.priority() != null ? request.priority() : Priority.MEDIUM);
         project.setStartDate(request.startDate());
         project.setEndDate(request.endDate());
         Project saved = projectRepo.save(project);
@@ -43,22 +53,21 @@ public class ProjectService {
         ownerMember.setUser(owner);
         memberRepo.save(ownerMember);
 
-        return ProjectDto.Response.from(saved);
+        return toResponse(saved);
     }
 
     public List<ProjectDto.Response> search(String search, ProjectStatus status, UserProfile caller) {
         boolean isPrivileged = caller.getRole() == Role.ADMIN || caller.getRole() == Role.PROJECT_MANAGER;
-        if (isPrivileged) {
-            return projectRepo.searchProjects(search, status).stream().map(ProjectDto.Response::from).toList();
-        }
-        return projectRepo.searchProjectsForMember(caller.getId(), search, status)
-                .stream().map(ProjectDto.Response::from).toList();
+        List<Project> projects = isPrivileged
+                ? projectRepo.searchProjects(search, status)
+                : projectRepo.searchProjectsForMember(caller.getId(), search, status);
+        return projects.stream().map(this::toResponse).toList();
     }
 
     public ProjectDto.Response getById(UUID id, UserProfile caller) {
         Project project = findById(id);
         assertAccess(project, caller);
-        return ProjectDto.Response.from(project);
+        return toResponse(project);
     }
 
     @Transactional
@@ -70,14 +79,12 @@ public class ProjectService {
         project.setStatus(request.status());
         project.setStartDate(request.startDate());
         project.setEndDate(request.endDate());
-        return ProjectDto.Response.from(projectRepo.save(project));
+        return toResponse(projectRepo.save(project));
     }
 
     @Transactional
     public void delete(UUID id, UserProfile caller) {
-        if (caller.getRole() != Role.ADMIN) {
-            throw new AccessDeniedException("Only admins can delete projects");
-        }
+        if (caller.getRole() != Role.ADMIN) throw new AccessDeniedException("Only admins can delete projects");
         projectRepo.delete(findById(id));
     }
 
@@ -85,9 +92,8 @@ public class ProjectService {
     public void addMember(UUID projectId, UUID userId, UserProfile caller) {
         Project project = findById(projectId);
         assertManagerAccess(caller);
-        if (memberRepo.existsByProjectIdAndUserId(projectId, userId)) {
+        if (memberRepo.existsByProjectIdAndUserId(projectId, userId))
             throw new ConflictException("User is already a member of this project");
-        }
         UserProfile user = userService.findById(userId);
         ProjectMember member = new ProjectMember();
         member.setProject(project);
@@ -119,9 +125,8 @@ public class ProjectService {
 
     private void assertAccess(Project project, UserProfile caller) {
         if (caller.getRole() == Role.ADMIN || caller.getRole() == Role.PROJECT_MANAGER) return;
-        if (!memberRepo.existsByProjectIdAndUserId(project.getId(), caller.getId())) {
+        if (!memberRepo.existsByProjectIdAndUserId(project.getId(), caller.getId()))
             throw new AccessDeniedException("You are not a member of this project");
-        }
     }
 
     private void assertManagerAccess(UserProfile caller) {

@@ -14,6 +14,12 @@ export interface UserProfile {
   createdAt: string;
 }
 
+export interface ProjectTeamSummary {
+  id: string;
+  name: string;
+  lead: UserProfile | null;
+}
+
 export interface Project {
   id: string;
   name: string;
@@ -25,6 +31,7 @@ export interface Project {
   endDate: string;
   createdAt: string;
   updatedAt: string;
+  team: ProjectTeamSummary | null;
 }
 
 export interface Team {
@@ -114,6 +121,7 @@ export interface DashboardSummary {
   tasksDone: number;
   tasksBlocked: number;
   recentProjects: Project[];
+  isNewUser: boolean;
 }
 
 export interface ChartData {
@@ -138,6 +146,22 @@ export interface ProjectRequest {
   priority: Priority;
   startDate?: string;
   endDate?: string;
+}
+
+export type MilestoneStatus = 'PENDING' | 'IN_PROGRESS' | 'COMPLETED' | 'OVERDUE';
+
+export interface Milestone {
+  id: string;
+  projectId: string;
+  name: string;
+  dueDate: string | null;
+  status: MilestoneStatus;
+}
+
+export interface MilestoneRequest {
+  name: string;
+  dueDate?: string;
+  status?: MilestoneStatus;
 }
 
 export interface TeamRequest {

@@ -1,13 +1,12 @@
 package com.neuroforge.nexus.controller;
 
-import com.neuroforge.nexus.dto.LoginRequest;
-import com.neuroforge.nexus.dto.LoginResponse;
 import com.neuroforge.nexus.dto.RegisterRequest;
 import com.neuroforge.nexus.dto.UserProfileDto;
-import com.neuroforge.nexus.service.JwtService;
 import com.neuroforge.nexus.service.UserService;
 import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
+import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.web.bind.annotation.*;
 
 @RestController
@@ -15,11 +14,9 @@ import org.springframework.web.bind.annotation.*;
 public class AuthController {
 
     private final UserService userService;
-    private final JwtService jwtService;
 
-    public AuthController(UserService userService, JwtService jwtService) {
+    public AuthController(UserService userService) {
         this.userService = userService;
-        this.jwtService = jwtService;
     }
 
     @PostMapping("/register")
@@ -28,8 +25,25 @@ public class AuthController {
         return userService.register(request);
     }
 
-    @PostMapping("/login")
-    public LoginResponse login(@Valid @RequestBody LoginRequest request) {
-        return userService.login(request.email(), request.password());
+    /**
+     * Called by the frontend immediately after Keycloak login to ensure a local
+     * UserProfile exists for the authenticated user.
+     */
+    @PostMapping("/sync")
+    public UserProfileDto sync(@AuthenticationPrincipal Jwt jwt) {
+        String sub = jwt.getSubject();
+        String email = jwt.getClaimAsString("email");
+        // Keycloak may provide 'name', 'given_name'+'family_name', or just email
+        String name = jwt.getClaimAsString("name");
+        if (name == null || name.isBlank()) {
+            String first = jwt.getClaimAsString("given_name");
+            String last  = jwt.getClaimAsString("family_name");
+            if (first != null && last != null) name = (first + " " + last).trim();
+            else if (first != null)            name = first;
+            else                               name = email;
+        }
+        String role = jwt.getClaimAsStringList("roles") != null && !jwt.getClaimAsStringList("roles").isEmpty()
+                ? jwt.getClaimAsStringList("roles").get(0) : "DEVELOPER";
+        return UserProfileDto.from(userService.getOrCreateProfile(sub, email, name, role));
     }
 }

@@ -1,0 +1,81 @@
+<div class="layout">
+  <app-sidebar></app-sidebar>
+  <main class="main-content">
+
+    <div class="page-header">
+      <div>
+        <h2>CI/CD &amp; Deployments</h2>
+        <p class="page-sub">View pipelines, trigger deployments, approve releases and monitor uptime</p>
+      </div>
+      <span class="role-badge">ADMIN</span>
+    </div>
+
+    <!-- Confirm Modal -->
+    <div class="modal-overlay" *ngIf="confirmAction" (click)="confirmAction=null">
+      <div class="modal-card" (click)="$event.stopPropagation()">
+        <div class="modal-header">
+          <h3>Confirm {{ confirmAction.type | titlecase }}</h3>
+          <button class="modal-close" (click)="confirmAction=null">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+          </button>
+        </div>
+        <p class="confirm-msg">
+          Are you sure you want to <strong>{{ confirmAction.type }}</strong> pipeline
+          <strong>{{ confirmAction.pipeline.name }}</strong>?
+        </p>
+        <div class="dialog-actions">
+          <button class="back-btn" (click)="confirmAction=null">Cancel</button>
+          <button class="create-btn" [class.danger-btn]="confirmAction.type==='rollback'" (click)="executeAction()">
+            Confirm {{ confirmAction.type | titlecase }}
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <div *ngIf="loading" class="loading">Loading pipelines...</div>
+
+    <div class="pipeline-grid" *ngIf="!loading">
+      <div class="empty-state" *ngIf="pipelines.length === 0">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M12 2L2 7l10 5 10-5-10-5zM2 17l10 5 10-5M2 12l10 5 10-5"/></svg>
+        <p>No pipelines found.</p>
+      </div>
+
+      <div class="pipeline-card" *ngFor="let p of pipelines">
+        <div class="pipeline-top">
+          <div class="pipeline-name">{{ p.name }}</div>
+          <span class="status-dot" [class]="statusClass(p.status)"></span>
+          <span class="pipeline-status" [class]="statusClass(p.status)">{{ p.status }}</span>
+        </div>
+        <div class="pipeline-meta">
+          <span>Branch: <strong>{{ p.branch }}</strong></span>
+          <span>Build: <strong>#{{ p.buildNumber }}</strong></span>
+          <span>Duration: <strong>{{ p.duration }}</strong></span>
+        </div>
+        <div class="pipeline-meta">
+          <span>Triggered by: <strong>{{ p.triggeredBy }}</strong></span>
+          <span>{{ p.triggeredAt | date:'medium' }}</span>
+        </div>
+        <div class="uptime-row" *ngIf="p.uptime">
+          <span class="uptime-label">Uptime</span>
+          <div class="uptime-bar"><div class="uptime-fill" [style.width]="p.uptime + '%'"></div></div>
+          <span class="uptime-val">{{ p.uptime }}%</span>
+        </div>
+        <div class="pipeline-actions">
+          <button class="action-btn" (click)="openConfirm(p, 'deploy')">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2L2 7l10 5 10-5-10-5z"/><path d="M2 17l10 5 10-5M2 12l10 5 10-5"/></svg>
+            Deploy
+          </button>
+          <button class="action-btn" (click)="openConfirm(p, 'rollback')">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="1 4 1 10 7 10"/><path d="M3.51 15a9 9 0 1 0 .49-4.5"/></svg>
+            Rollback
+          </button>
+          <button class="action-btn success-btn" *ngIf="p.status === 'PENDING'" (click)="openConfirm(p, 'approve')">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="20 6 9 17 4 12"/></svg>
+            Approve
+          </button>
+        </div>
+      </div>
+    </div>
+
+  </main>
+</div>

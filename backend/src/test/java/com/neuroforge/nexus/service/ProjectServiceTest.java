@@ -5,6 +5,7 @@ import com.neuroforge.nexus.entity.*;
 import com.neuroforge.nexus.exception.ConflictException;
 import com.neuroforge.nexus.repository.ProjectMemberRepository;
 import com.neuroforge.nexus.repository.ProjectRepository;
+import com.neuroforge.nexus.repository.TeamRepository;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -26,6 +27,7 @@ class ProjectServiceTest {
 
     @Mock ProjectRepository projectRepo;
     @Mock ProjectMemberRepository memberRepo;
+    @Mock TeamRepository teamRepo;
     @Mock UserService userService;
     @InjectMocks ProjectService projectService;
 

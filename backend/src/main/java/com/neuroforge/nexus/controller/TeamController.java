@@ -6,7 +6,8 @@ import com.neuroforge.nexus.service.TeamService;
 import com.neuroforge.nexus.service.UserService;
 import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
-import org.springframework.security.core.Authentication;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
+import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
@@ -26,8 +27,9 @@ public class TeamController {
 
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
-    public TeamDto.Response create(@Valid @RequestBody TeamDto.Request request, Authentication auth) {
-        return teamService.create(request, userService.findByKeycloakId((String) auth.getPrincipal()));
+    public TeamDto.Response create(@Valid @RequestBody TeamDto.Request request,
+                                   @AuthenticationPrincipal Jwt jwt) {
+        return teamService.create(request, userService.findByKeycloakId(jwt.getSubject()));
     }
 
     @GetMapping
@@ -43,14 +45,14 @@ public class TeamController {
     @PutMapping("/{id}")
     public TeamDto.Response update(@PathVariable UUID id,
                                    @Valid @RequestBody TeamDto.Request request,
-                                   Authentication auth) {
-        return teamService.update(id, request, userService.findByKeycloakId((String) auth.getPrincipal()));
+                                   @AuthenticationPrincipal Jwt jwt) {
+        return teamService.update(id, request, userService.findByKeycloakId(jwt.getSubject()));
     }
 
     @DeleteMapping("/{id}")
     @ResponseStatus(HttpStatus.NO_CONTENT)
-    public void delete(@PathVariable UUID id, Authentication auth) {
-        teamService.delete(id, userService.findByKeycloakId((String) auth.getPrincipal()));
+    public void delete(@PathVariable UUID id, @AuthenticationPrincipal Jwt jwt) {
+        teamService.delete(id, userService.findByKeycloakId(jwt.getSubject()));
     }
 
     @GetMapping("/{id}/members")
@@ -62,15 +64,15 @@ public class TeamController {
     @ResponseStatus(HttpStatus.CREATED)
     public void addMember(@PathVariable UUID id,
                           @Valid @RequestBody MemberRequest request,
-                          Authentication auth) {
-        teamService.addMember(id, request.userId(), userService.findByKeycloakId((String) auth.getPrincipal()));
+                          @AuthenticationPrincipal Jwt jwt) {
+        teamService.addMember(id, request.userId(), userService.findByKeycloakId(jwt.getSubject()));
     }
 
     @DeleteMapping("/{id}/members/{userId}")
     @ResponseStatus(HttpStatus.NO_CONTENT)
     public void removeMember(@PathVariable UUID id,
                              @PathVariable UUID userId,
-                             Authentication auth) {
-        teamService.removeMember(id, userId, userService.findByKeycloakId((String) auth.getPrincipal()));
+                             @AuthenticationPrincipal Jwt jwt) {
+        teamService.removeMember(id, userId, userService.findByKeycloakId(jwt.getSubject()));
     }
 }

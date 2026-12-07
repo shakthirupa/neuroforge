@@ -3,7 +3,8 @@ package com.neuroforge.nexus.controller;
 import com.neuroforge.nexus.dto.DashboardDto;
 import com.neuroforge.nexus.service.DashboardService;
 import com.neuroforge.nexus.service.UserService;
-import org.springframework.security.core.Authentication;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
+import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.web.bind.annotation.*;
 
 @RestController
@@ -19,8 +20,8 @@ public class DashboardController {
     }
 
     @GetMapping("/summary")
-    public DashboardDto.Summary summary(Authentication auth) {
-        return dashboardService.getSummary(userService.findByKeycloakId((String) auth.getPrincipal()));
+    public DashboardDto.Summary summary(@AuthenticationPrincipal Jwt jwt) {
+        return dashboardService.getSummary(userService.findByKeycloakId(jwt.getSubject()));
     }
 
     @GetMapping("/project-status")

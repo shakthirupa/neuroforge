@@ -32,4 +32,10 @@ public interface TaskRepository extends JpaRepository<Task, UUID> {
 
     @Query("SELECT t.status, COUNT(t) FROM Task t GROUP BY t.status")
     List<Object[]> countByStatus();
+
+    @Query("SELECT t.status, COUNT(t) FROM Task t WHERE t.assignee.id = :userId GROUP BY t.status")
+    List<Object[]> countByStatusForAssignee(@Param("userId") UUID userId);
+
+    @Query("SELECT COUNT(t) FROM Task t WHERE t.assignee.id = :userId AND t.status = :status")
+    long countByAssigneeIdAndStatus(@Param("userId") UUID userId, @Param("status") TaskStatus status);
 }

@@ -2,7 +2,7 @@
   "realm": "neuroforge",
   "enabled": true,
   "displayName": "NeuroForge Nexus",
-  "registrationAllowed": true,
+  "registrationAllowed": false,
   "registrationEmailAsUsername": true,
   "loginWithEmailAllowed": true,
   "duplicateEmailsAllowed": false,
@@ -12,11 +12,14 @@
   "ssoSessionMaxLifespan": 36000,
   "roles": {
     "realm": [
-      { "name": "ADMIN", "description": "System administrator" },
-      { "name": "PROJECT_MANAGER", "description": "Manages projects" },
-      { "name": "DEVELOPER", "description": "Software developer" },
-      { "name": "TESTER", "description": "QA tester" },
-      { "name": "DEVOPS_ENGINEER", "description": "DevOps engineer" }
+      { "name": "ADMIN",            "description": "System administrator" },
+      { "name": "PROJECT_MANAGER",  "description": "Manages projects and sprints" },
+      { "name": "DEVELOPER",        "description": "Software developer" },
+      { "name": "TESTER",           "description": "QA tester" },
+      { "name": "DEVOPS_ENGINEER",  "description": "DevOps engineer" },
+      { "name": "SCRUM_MASTER",     "description": "Scrum master / agile coach" },
+      { "name": "TECH_LEAD",        "description": "Technical lead" },
+      { "name": "BUSINESS_ANALYST", "description": "Business analyst" }
     ]
   },
   "clients": [
@@ -26,10 +29,11 @@
       "publicClient": true,
       "standardFlowEnabled": true,
       "directAccessGrantsEnabled": true,
-      "redirectUris": ["http://localhost:4200/*"],
+      "redirectUris": ["http://localhost:4200/*", "http://localhost:4200"],
       "webOrigins": ["http://localhost:4200"],
       "protocol": "openid-connect",
       "defaultClientScopes": ["web-origins", "profile", "roles", "email"],
+      "optionalClientScopes": ["address", "phone", "offline_access"],
       "protocolMappers": [
         {
           "name": "realm-roles-mapper",
@@ -44,16 +48,19 @@
             "claim.name": "roles",
             "jsonType.label": "String"
           }
+        },
+        {
+          "name": "full-name-mapper",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-full-name-mapper",
+          "consentRequired": false,
+          "config": {
+            "id.token.claim": "true",
+            "access.token.claim": "true",
+            "userinfo.token.claim": "true"
+          }
         }
       ]
-    },
-    {
-      "clientId": "neuroforge-backend",
-      "enabled": true,
-      "publicClient": false,
-      "protocol": "openid-connect",
-      "standardFlowEnabled": false,
-      "directAccessGrantsEnabled": false
     }
   ],
   "users": [
@@ -65,14 +72,9 @@
       "enabled": true,
       "emailVerified": true,
       "credentials": [
-        {
-          "type": "password",
-          "value": "Admin@123",
-          "temporary": false
-        }
+        { "type": "password", "value": "Admin@123", "temporary": false }
       ],
       "realmRoles": ["ADMIN"]
     }
-  ],
-  "defaultRoles": ["DEVELOPER"]
+  ]
 }

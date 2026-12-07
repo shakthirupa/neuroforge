@@ -7,6 +7,7 @@ import { SprintService } from '../../core/services/sprint.service';
 import { UserService } from '../../core/services/user.service';
 import { AuthService } from '../../core/services/auth.service';
 import { NotificationService } from '../../core/services/notification.service';
+import { MockDataService } from '../../core/services/mock-data.service';
 import { Task, Project, Sprint, UserProfile, TaskStatus, Priority } from '../../core/models/models';
 
 @Component({
@@ -42,7 +43,8 @@ export class TasksComponent implements OnInit {
     private userService: UserService,
     private notify: NotificationService,
     private router: Router,
-    private fb: FormBuilder
+    private fb: FormBuilder,
+    public mockData: MockDataService
   ) {}
 
   ngOnInit(): void {
@@ -59,6 +61,7 @@ export class TasksComponent implements OnInit {
       description: [task?.description ?? ''],
       projectId: [task?.projectId ?? '', Validators.required],
       sprintId: [task?.sprintId ?? ''],
+      teamId: [''],
       assigneeId: [task?.assignee?.id ?? ''],
       priority: [task?.priority ?? 'MEDIUM', Validators.required],
       status: [task?.status ?? 'TODO'],
@@ -130,6 +133,17 @@ export class TasksComponent implements OnInit {
 
   sprintsForProject(projectId: string): Sprint[] {
     return this.sprints.filter(s => s.projectId === projectId);
+  }
+
+  teamsForProject(projectId: string): any[] {
+    if (!projectId) return this.mockData.teams;
+    return this.mockData.teams.filter(t => t.projectId === projectId || !t.projectId);
+  }
+
+  usersForTeam(teamId: string): UserProfile[] {
+    if (!teamId) return this.users;
+    const members = this.mockData.teamMembers.filter(m => m.teamId === teamId).map(m => m.user.id);
+    return this.users.filter(u => members.includes(u.id));
   }
 
   priorityClass(p: string): string {

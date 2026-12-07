@@ -11,7 +11,8 @@ import com.neuroforge.nexus.service.ProjectService;
 import com.neuroforge.nexus.service.UserService;
 import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
-import org.springframework.security.core.Authentication;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
+import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
@@ -32,40 +33,41 @@ public class ProjectController {
         this.analyticsService = analyticsService;
     }
 
-    private UserProfile caller(Authentication auth) {
-        return userService.findByKeycloakId((String) auth.getPrincipal());
+    private UserProfile caller(Jwt jwt) {
+        return userService.findByKeycloakId(jwt.getSubject());
     }
 
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
-    public ProjectDto.Response create(@Valid @RequestBody ProjectDto.Request request, Authentication auth) {
-        return projectService.create(request, caller(auth));
+    public ProjectDto.Response create(@Valid @RequestBody ProjectDto.Request request,
+                                      @AuthenticationPrincipal Jwt jwt) {
+        return projectService.create(request, caller(jwt));
     }
 
     @GetMapping
     public List<ProjectDto.Response> list(
             @RequestParam(required = false) String search,
             @RequestParam(required = false) ProjectStatus status,
-            Authentication auth) {
-        return projectService.search(search, status, caller(auth));
+            @AuthenticationPrincipal Jwt jwt) {
+        return projectService.search(search, status, caller(jwt));
     }
 
     @GetMapping("/{id}")
-    public ProjectDto.Response getById(@PathVariable UUID id, Authentication auth) {
-        return projectService.getById(id, caller(auth));
+    public ProjectDto.Response getById(@PathVariable UUID id, @AuthenticationPrincipal Jwt jwt) {
+        return projectService.getById(id, caller(jwt));
     }
 
     @PutMapping("/{id}")
     public ProjectDto.Response update(@PathVariable UUID id,
                                       @Valid @RequestBody ProjectDto.Request request,
-                                      Authentication auth) {
-        return projectService.update(id, request, caller(auth));
+                                      @AuthenticationPrincipal Jwt jwt) {
+        return projectService.update(id, request, caller(jwt));
     }
 
     @DeleteMapping("/{id}")
     @ResponseStatus(HttpStatus.NO_CONTENT)
-    public void delete(@PathVariable UUID id, Authentication auth) {
-        projectService.delete(id, caller(auth));
+    public void delete(@PathVariable UUID id, @AuthenticationPrincipal Jwt jwt) {
+        projectService.delete(id, caller(jwt));
     }
 
     @GetMapping("/{id}/velocity")
@@ -74,23 +76,23 @@ public class ProjectController {
     }
 
     @GetMapping("/{id}/members")
-    public List<UserProfileDto> getMembers(@PathVariable UUID id, Authentication auth) {
-        return projectService.getMembers(id, caller(auth));
+    public List<UserProfileDto> getMembers(@PathVariable UUID id, @AuthenticationPrincipal Jwt jwt) {
+        return projectService.getMembers(id, caller(jwt));
     }
 
     @PostMapping("/{id}/members")
     @ResponseStatus(HttpStatus.CREATED)
     public void addMember(@PathVariable UUID id,
                           @Valid @RequestBody MemberRequest request,
-                          Authentication auth) {
-        projectService.addMember(id, request.userId(), caller(auth));
+                          @AuthenticationPrincipal Jwt jwt) {
+        projectService.addMember(id, request.userId(), caller(jwt));
     }
 
     @DeleteMapping("/{id}/members/{userId}")
     @ResponseStatus(HttpStatus.NO_CONTENT)
     public void removeMember(@PathVariable UUID id,
                              @PathVariable UUID userId,
-                             Authentication auth) {
-        projectService.removeMember(id, userId, caller(auth));
+                             @AuthenticationPrincipal Jwt jwt) {
+        projectService.removeMember(id, userId, caller(jwt));
     }
 }

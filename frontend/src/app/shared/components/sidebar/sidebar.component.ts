@@ -1,6 +1,7 @@
 import { Component } from '@angular/core';
 import { Router } from '@angular/router';
 import { AuthService } from '../../../core/services/auth.service';
+import { ThemeService } from '../../../core/services/theme.service';
 
 @Component({
   selector: 'app-sidebar',
@@ -9,7 +10,7 @@ import { AuthService } from '../../../core/services/auth.service';
   styleUrls: ['./sidebar.component.css']
 })
 export class SidebarComponent {
-  constructor(public auth: AuthService, private router: Router) {}
+  constructor(public auth: AuthService, public theme: ThemeService, private router: Router) {}
 
   logout(): void { this.auth.logout(); }
 

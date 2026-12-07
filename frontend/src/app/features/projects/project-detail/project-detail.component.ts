@@ -5,7 +5,8 @@ import { ProjectService } from '../../../core/services/project.service';
 import { UserService } from '../../../core/services/user.service';
 import { AuthService } from '../../../core/services/auth.service';
 import { NotificationService } from '../../../core/services/notification.service';
-import { Project, UserProfile, ProjectStatus } from '../../../core/models/models';
+import { MilestoneService } from '../../../core/services/milestone.service';
+import { Project, UserProfile, ProjectStatus, Milestone, MilestoneStatus } from '../../../core/models/models';
 
 @Component({
   selector: 'app-project-detail',
@@ -17,6 +18,7 @@ export class ProjectDetailComponent implements OnInit {
   project: Project | null = null;
   members: UserProfile[] = [];
   allUsers: UserProfile[] = [];
+  milestones: Milestone[] = [];
   loading = true;
   editMode = false;
   addingMember = false;
@@ -25,6 +27,12 @@ export class ProjectDetailComponent implements OnInit {
   statuses: ProjectStatus[] = ['PLANNING', 'ACTIVE', 'ON_HOLD', 'COMPLETED'];
   priorities = ['LOW', 'MEDIUM', 'HIGH', 'CRITICAL'];
 
+  // Milestone form
+  addingMilestone = false;
+  editingMilestone: Milestone | null = null;
+  milestoneForm!: FormGroup;
+  milestoneStatuses: MilestoneStatus[] = ['PENDING', 'IN_PROGRESS', 'COMPLETED', 'OVERDUE'];
+
   constructor(
     private route: ActivatedRoute,
     private router: Router,
@@ -32,6 +40,7 @@ export class ProjectDetailComponent implements OnInit {
     public auth: AuthService,
     private projectService: ProjectService,
     private userService: UserService,
+    private milestoneService: MilestoneService,
     private notify: NotificationService
   ) {}
 
@@ -43,6 +52,7 @@ export class ProjectDetailComponent implements OnInit {
         this.loading = false;
         this.initForm(p);
         this.loadMembers(id);
+        this.loadMilestones(id);
         if (this.canManage) {
           this.userService.getAll().subscribe(users => this.allUsers = users);
         }
@@ -66,14 +76,14 @@ export class ProjectDetailComponent implements OnInit {
     this.projectService.getMembers(id).subscribe(m => this.members = m);
   }
 
+  loadMilestones(id: string): void {
+    this.milestoneService.getAll(id).subscribe(m => this.milestones = m);
+  }
+
   saveEdit(): void {
     if (this.editForm.invalid || !this.project) return;
     this.projectService.update(this.project.id, this.editForm.value).subscribe({
-      next: (p) => {
-        this.project = p;
-        this.editMode = false;
-        this.notify.success('Project updated.');
-      },
+      next: (p) => { this.project = p; this.editMode = false; this.notify.success('Project updated.'); },
       error: () => this.notify.error('Failed to update project.')
     });
   }
@@ -94,22 +104,58 @@ export class ProjectDetailComponent implements OnInit {
   removeMember(userId: string): void {
     if (!this.project) return;
     this.projectService.removeMember(this.project.id, userId).subscribe({
-      next: () => {
-        this.members = this.members.filter(m => m.id !== userId);
-        this.notify.success('Member removed.');
-      },
+      next: () => { this.members = this.members.filter(m => m.id !== userId); this.notify.success('Member removed.'); },
       error: () => this.notify.error('Failed to remove member.')
     });
   }
 
-  get canManage(): boolean {
-    return this.auth.hasRole('ADMIN', 'PROJECT_MANAGER');
+  openAddMilestone(): void {
+    this.editingMilestone = null;
+    this.milestoneForm = this.fb.group({
+      name: ['', Validators.required],
+      dueDate: [''],
+      status: ['PENDING']
+    });
+    this.addingMilestone = true;
   }
 
-  get canDelete(): boolean {
-    return this.auth.hasRole('ADMIN');
+  openEditMilestone(m: Milestone): void {
+    this.editingMilestone = m;
+    this.milestoneForm = this.fb.group({
+      name: [m.name, Validators.required],
+      dueDate: [m.dueDate ? m.dueDate.substring(0, 10) : ''],
+      status: [m.status]
+    });
+    this.addingMilestone = true;
   }
 
+  saveMilestone(): void {
+    if (this.milestoneForm.invalid || !this.project) return;
+    const val = this.milestoneForm.value;
+    const req = { name: val.name, dueDate: val.dueDate || undefined, status: val.status };
+    const op = this.editingMilestone
+      ? this.milestoneService.update(this.project.id, this.editingMilestone.id, req)
+      : this.milestoneService.create(this.project.id, req);
+    op.subscribe({
+      next: () => {
+        this.loadMilestones(this.project!.id);
+        this.addingMilestone = false;
+        this.notify.success(this.editingMilestone ? 'Milestone updated.' : 'Milestone created.');
+      },
+      error: () => this.notify.error('Failed to save milestone.')
+    });
+  }
+
+  deleteMilestone(id: string): void {
+    if (!this.project || !confirm('Delete this milestone?')) return;
+    this.milestoneService.delete(this.project.id, id).subscribe({
+      next: () => { this.milestones = this.milestones.filter(m => m.id !== id); this.notify.success('Milestone deleted.'); },
+      error: () => this.notify.error('Failed to delete milestone.')
+    });
+  }
+
+  get canManage(): boolean { return this.auth.hasRole('ADMIN', 'PROJECT_MANAGER'); }
+  get canDelete(): boolean { return this.auth.hasRole('ADMIN'); }
   get nonMembers(): UserProfile[] {
     const memberIds = new Set(this.members.map(m => m.id));
     return this.allUsers.filter(u => !memberIds.has(u.id));

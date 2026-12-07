@@ -31,6 +31,7 @@ class UserServiceTest {
     @Mock PasswordEncoder passwordEncoder;
     @Mock JwtService jwtService;
     @Mock RoleAuditLogRepository auditRepo;
+    @Mock KeycloakAdminService keycloakAdminService;
     @InjectMocks UserService userService;
 
     private UserProfile sampleUser;
@@ -65,6 +66,7 @@ class UserServiceTest {
     void register_success() {
         RegisterRequest req = new RegisterRequest("John Doe", "john@example.com", "Password1!", "DEVELOPER");
         when(userRepo.existsByEmail("john@example.com")).thenReturn(false);
+        when(keycloakAdminService.createUser(any(), any(), any(), any())).thenReturn("kc-123");
         when(passwordEncoder.encode(any())).thenReturn("$2a$10$hashed");
         when(userRepo.save(any())).thenReturn(sampleUser);
 

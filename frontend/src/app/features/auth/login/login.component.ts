@@ -1,4 +1,4 @@
-import { Component, OnInit, ChangeDetectorRef } from '@angular/core';
+import { Component } from '@angular/core';
 import { FormBuilder, FormGroup, Validators } from '@angular/forms';
 import { Router } from '@angular/router';
 import { AuthService } from '../../../core/services/auth.service';
@@ -9,45 +9,40 @@ import { AuthService } from '../../../core/services/auth.service';
   templateUrl: './login.component.html',
   styleUrls: ['./login.component.css']
 })
-export class LoginComponent implements OnInit {
+export class LoginComponent {
   form: FormGroup;
   loading = false;
+  showPassword = false;
   errorMessage = '';
 
-  constructor(
-    private fb: FormBuilder,
-    private auth: AuthService,
-    private router: Router,
-    private cdr: ChangeDetectorRef
-  ) {
+  constructor(private fb: FormBuilder, private auth: AuthService, private router: Router) {
+    if (this.auth.isLoggedIn) this.router.navigate(['/dashboard']);
     this.form = this.fb.group({
       email: ['', [Validators.required, Validators.email]],
       password: ['', Validators.required]
     });
   }
 
-  ngOnInit(): void {
-    if (this.auth.isLoggedIn) {
-      this.router.navigate(['/dashboard']);
-    }
-  }
-
-  submit(): void {
-    if (this.form.invalid) return;
+  async submit(): Promise<void> {
+    if (this.form.invalid) { this.form.markAllAsTouched(); return; }
     this.loading = true;
     this.errorMessage = '';
-    const { email, password } = this.form.value;
-    this.auth.login(email, password).subscribe({
-      next: () => this.router.navigate(['/dashboard']),
-      error: (err) => {
-        this.loading = false;
-        if (err.status === 403) {
-          this.errorMessage = 'Your account has been deactivated. Contact an admin.';
-        } else {
-          this.errorMessage = 'Invalid credentials. Not registered? Sign up below.';
-        }
-        this.cdr.detectChanges();
+    try {
+      await this.auth.login(this.form.value.email, this.form.value.password);
+      this.router.navigate(['/dashboard']);
+    } catch (err: any) {
+      this.loading = false;
+      const status = err?.status;
+      const errBody = err?.error?.error ?? '';
+      if (status === 401 || errBody === 'invalid_grant' || errBody === 'invalid_credentials') {
+        this.errorMessage = 'Invalid email or password.';
+      } else if (status === 403 && errBody === 'account_deactivated') {
+        this.errorMessage = 'Your account has been deactivated. Kindly contact the admin.';
+      } else if (status === 0) {
+        this.errorMessage = 'Cannot reach authentication server. Make sure Keycloak is running on port 8180.';
+      } else {
+        this.errorMessage = 'Login failed. Please try again.';
       }
-    });
+    }
   }
 }

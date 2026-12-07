@@ -7,7 +7,8 @@ import com.neuroforge.nexus.service.SprintService;
 import com.neuroforge.nexus.service.UserService;
 import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
-import org.springframework.security.core.Authentication;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
+import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
@@ -30,8 +31,9 @@ public class SprintController {
 
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
-    public SprintDto.Response create(@Valid @RequestBody SprintDto.Request request, Authentication auth) {
-        return sprintService.create(request, userService.findByKeycloakId((String) auth.getPrincipal()));
+    public SprintDto.Response create(@Valid @RequestBody SprintDto.Request request,
+                                     @AuthenticationPrincipal Jwt jwt) {
+        return sprintService.create(request, userService.findByKeycloakId(jwt.getSubject()));
     }
 
     @GetMapping
@@ -47,29 +49,29 @@ public class SprintController {
     @PutMapping("/{id}")
     public SprintDto.Response update(@PathVariable UUID id,
                                      @Valid @RequestBody SprintDto.Request request,
-                                     Authentication auth) {
-        return sprintService.update(id, request, userService.findByKeycloakId((String) auth.getPrincipal()));
+                                     @AuthenticationPrincipal Jwt jwt) {
+        return sprintService.update(id, request, userService.findByKeycloakId(jwt.getSubject()));
     }
 
     @DeleteMapping("/{id}")
     @ResponseStatus(HttpStatus.NO_CONTENT)
-    public void delete(@PathVariable UUID id, Authentication auth) {
-        sprintService.delete(id, userService.findByKeycloakId((String) auth.getPrincipal()));
+    public void delete(@PathVariable UUID id, @AuthenticationPrincipal Jwt jwt) {
+        sprintService.delete(id, userService.findByKeycloakId(jwt.getSubject()));
     }
 
     @PutMapping("/{id}/start")
-    public SprintDto.Response start(@PathVariable UUID id, Authentication auth) {
-        return sprintService.start(id, userService.findByKeycloakId((String) auth.getPrincipal()));
+    public SprintDto.Response start(@PathVariable UUID id, @AuthenticationPrincipal Jwt jwt) {
+        return sprintService.start(id, userService.findByKeycloakId(jwt.getSubject()));
     }
 
     @PutMapping("/{id}/complete")
-    public SprintDto.Response complete(@PathVariable UUID id, Authentication auth) {
-        return sprintService.complete(id, userService.findByKeycloakId((String) auth.getPrincipal()));
+    public SprintDto.Response complete(@PathVariable UUID id, @AuthenticationPrincipal Jwt jwt) {
+        return sprintService.complete(id, userService.findByKeycloakId(jwt.getSubject()));
     }
 
     @PutMapping("/{id}/cancel")
-    public SprintDto.Response cancel(@PathVariable UUID id, Authentication auth) {
-        return sprintService.cancel(id, userService.findByKeycloakId((String) auth.getPrincipal()));
+    public SprintDto.Response cancel(@PathVariable UUID id, @AuthenticationPrincipal Jwt jwt) {
+        return sprintService.cancel(id, userService.findByKeycloakId(jwt.getSubject()));
     }
 
     @GetMapping("/{id}/analytics")

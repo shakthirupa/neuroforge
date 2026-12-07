@@ -7,6 +7,7 @@ import com.neuroforge.nexus.repository.*;
 import org.springframework.stereotype.Service;
 
 import java.util.List;
+import java.util.UUID;
 
 @Service
 public class DashboardService {
@@ -25,22 +26,36 @@ public class DashboardService {
     }
 
     public DashboardDto.Summary getSummary(UserProfile caller) {
-        long totalUsers = caller.getRole() == Role.ADMIN ? userRepo.count() : -1;
-        long totalProjects = projectRepo.count();
-        long active = projectRepo.countByStatus(ProjectStatus.ACTIVE);
-        long completed = projectRepo.countByStatus(ProjectStatus.COMPLETED);
-        long onHold = projectRepo.countByStatus(ProjectStatus.ON_HOLD);
-        long planning = projectRepo.countByStatus(ProjectStatus.PLANNING);
-        long totalTeams = teamRepo.count();
-        long totalTasks = taskRepo.count();
-        long tasksTodo = taskRepo.countByStatus(TaskStatus.TODO);
-        long tasksInProgress = taskRepo.countByStatus(TaskStatus.IN_PROGRESS);
-        long tasksDone = taskRepo.countByStatus(TaskStatus.DONE);
-        long tasksBlocked = taskRepo.countByStatus(TaskStatus.BLOCKED);
-        List<ProjectDto.Response> recent = projectRepo.findTop5ByOrderByCreatedAtDesc()
-                .stream().map(ProjectDto.Response::from).toList();
+        boolean isAdmin = caller.getRole() == Role.ADMIN;
+        UUID uid = caller.getId();
+
+        // Detect new user: no project memberships and no assigned tasks
+        boolean isNewUser = !isAdmin &&
+                projectRepo.countForMember(uid) == 0 &&
+                taskRepo.countByAssigneeId(uid) == 0;
+
+        if (isNewUser) {
+            return new DashboardDto.Summary(0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, List.of(), true);
+        }
+
+        long totalUsers    = isAdmin ? userRepo.count() : -1;
+        long totalProjects = isAdmin ? projectRepo.count() : projectRepo.countForMember(uid);
+        long active        = isAdmin ? projectRepo.countByStatus(ProjectStatus.ACTIVE)        : projectRepo.countByStatusForMember(uid, ProjectStatus.ACTIVE);
+        long completed     = isAdmin ? projectRepo.countByStatus(ProjectStatus.COMPLETED)     : projectRepo.countByStatusForMember(uid, ProjectStatus.COMPLETED);
+        long onHold        = isAdmin ? projectRepo.countByStatus(ProjectStatus.ON_HOLD)       : projectRepo.countByStatusForMember(uid, ProjectStatus.ON_HOLD);
+        long planning      = isAdmin ? projectRepo.countByStatus(ProjectStatus.PLANNING)      : projectRepo.countByStatusForMember(uid, ProjectStatus.PLANNING);
+        long totalTeams    = isAdmin ? teamRepo.count() : 0;
+        long totalTasks    = isAdmin ? taskRepo.count() : taskRepo.countByAssigneeId(uid);
+        long tasksTodo     = isAdmin ? taskRepo.countByStatus(TaskStatus.TODO)        : taskRepo.countByAssigneeIdAndStatus(uid, TaskStatus.TODO);
+        long tasksInProg   = isAdmin ? taskRepo.countByStatus(TaskStatus.IN_PROGRESS) : taskRepo.countByAssigneeIdAndStatus(uid, TaskStatus.IN_PROGRESS);
+        long tasksDone     = isAdmin ? taskRepo.countByStatus(TaskStatus.DONE)        : taskRepo.countByAssigneeIdAndStatus(uid, TaskStatus.DONE);
+        long tasksBlocked  = isAdmin ? taskRepo.countByStatus(TaskStatus.BLOCKED)     : taskRepo.countByAssigneeIdAndStatus(uid, TaskStatus.BLOCKED);
+        List<ProjectDto.Response> recent = isAdmin
+                ? projectRepo.findTop5ByOrderByCreatedAtDesc().stream().map(ProjectDto.Response::from).toList()
+                : projectRepo.findTop5ForMember(uid).stream().map(ProjectDto.Response::from).toList();
+
         return new DashboardDto.Summary(totalUsers, totalProjects, active, completed, onHold, planning,
-                totalTeams, totalTasks, tasksTodo, tasksInProgress, tasksDone, tasksBlocked, recent);
+                totalTeams, totalTasks, tasksTodo, tasksInProg, tasksDone, tasksBlocked, recent, false);
     }
 
     public DashboardDto.DistributionResponse getProjectStatusDistribution() {

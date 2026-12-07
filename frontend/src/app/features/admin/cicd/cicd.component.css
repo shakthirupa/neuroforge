@@ -1,0 +1,40 @@
+.pipeline-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(340px, 1fr)); gap: 16px; }
+
+.pipeline-card {
+  background: var(--bg-card); border: 1px solid var(--border);
+  border-radius: var(--radius); padding: 20px; display: flex; flex-direction: column; gap: 12px;
+}
+
+.pipeline-top { display: flex; align-items: center; gap: 8px; }
+.pipeline-name { font-size: 15px; font-weight: 600; color: var(--text-hi); flex: 1; }
+
+.status-dot { width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0; }
+.status-dot.success { background: #22c55e; box-shadow: 0 0 6px #22c55e; }
+.status-dot.running { background: var(--cyan); box-shadow: 0 0 6px var(--cyan); animation: pulse 1.2s infinite; }
+.status-dot.failed  { background: var(--danger); }
+.status-dot.pending { background: #eab308; }
+
+@keyframes pulse { 0%,100% { opacity: 1; } 50% { opacity: 0.4; } }
+
+.pipeline-status { font-size: 11px; font-weight: 700; letter-spacing: 0.5px; }
+.pipeline-status.success { color: #22c55e; }
+.pipeline-status.running { color: var(--cyan); }
+.pipeline-status.failed  { color: var(--danger); }
+.pipeline-status.pending { color: #eab308; }
+
+.pipeline-meta { display: flex; gap: 16px; flex-wrap: wrap; font-size: 12px; color: var(--text-lo); }
+.pipeline-meta strong { color: var(--text-mid); }
+
+.uptime-row { display: flex; align-items: center; gap: 10px; }
+.uptime-label { font-size: 11px; color: var(--text-lo); width: 44px; }
+.uptime-bar { flex: 1; height: 6px; background: var(--border); border-radius: 3px; overflow: hidden; }
+.uptime-fill { height: 100%; background: linear-gradient(90deg, var(--violet), var(--cyan)); border-radius: 3px; transition: width 0.4s; }
+.uptime-val { font-size: 12px; font-weight: 600; color: var(--text-hi); width: 36px; text-align: right; }
+
+.pipeline-actions { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 4px; }
+.pipeline-actions .action-btn { display: flex; align-items: center; gap: 6px; font-size: 12px; }
+.pipeline-actions .action-btn svg { width: 13px; height: 13px; }
+.success-btn { color: #22c55e !important; border-color: rgba(34,197,94,0.3) !important; }
+.danger-btn { background: var(--danger) !important; }
+
+.confirm-msg { font-size: 14px; color: var(--text-mid); margin: 8px 0 20px; line-height: 1.6; }

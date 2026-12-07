@@ -1,4 +1,4 @@
 -------------------------------------------------------------------------------
 Test set: com.neuroforge.nexus.service.UserServiceTest
 -------------------------------------------------------------------------------
-Tests run: 6, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.792 s -- in com.neuroforge.nexus.service.UserServiceTest
+Tests run: 6, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 1.481 s -- in com.neuroforge.nexus.service.UserServiceTest

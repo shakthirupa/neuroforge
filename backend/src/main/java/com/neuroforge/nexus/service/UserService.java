@@ -29,6 +29,7 @@ public class UserService {
     private final PasswordEncoder passwordEncoder;
     private final RoleAuditLogRepository auditRepo;
     private final JwtService jwtService;
+    private final KeycloakAdminService keycloakAdminService;
 
     // Roles allowed via public registration
     private static final List<Role> PUBLIC_ROLES =
@@ -36,11 +37,13 @@ public class UserService {
                     Role.DEVELOPER, Role.TESTER, Role.DEVOPS_ENGINEER, Role.BUSINESS_ANALYST);
 
     public UserService(UserProfileRepository userRepo, PasswordEncoder passwordEncoder,
-                       RoleAuditLogRepository auditRepo, JwtService jwtService) {
+                       RoleAuditLogRepository auditRepo, JwtService jwtService,
+                       KeycloakAdminService keycloakAdminService) {
         this.userRepo = userRepo;
         this.passwordEncoder = passwordEncoder;
         this.auditRepo = auditRepo;
         this.jwtService = jwtService;
+        this.keycloakAdminService = keycloakAdminService;
     }
 
     public LoginResponse login(String email, String password) {
@@ -81,8 +84,11 @@ public class UserService {
                 throw new IllegalArgumentException("Invalid role: " + request.role());
             }
         }
+        String keycloakId = keycloakAdminService.createUser(
+                request.email(), request.fullName(), request.password(), role.name());
+
         UserProfile profile = new UserProfile();
-        profile.setKeycloakUserId(UUID.randomUUID().toString());
+        profile.setKeycloakUserId(keycloakId);
         profile.setFullName(request.fullName());
         profile.setEmail(request.email());
         profile.setPasswordHash(passwordEncoder.encode(request.password()));
@@ -93,11 +99,18 @@ public class UserService {
 
     @Transactional
     public UserProfile getOrCreateProfile(String keycloakUserId, String email, String fullName, String role) {
-        return userRepo.findByKeycloakUserId(keycloakUserId).orElseGet(() -> {
+        return userRepo.findByKeycloakUserId(keycloakUserId).map(profile -> {
+            // Always sync name from Keycloak in case it was updated
+            if (fullName != null && !fullName.isBlank() && !fullName.equals(profile.getFullName())) {
+                profile.setFullName(fullName);
+                return userRepo.save(profile);
+            }
+            return profile;
+        }).orElseGet(() -> {
             UserProfile profile = new UserProfile();
             profile.setKeycloakUserId(keycloakUserId);
             profile.setEmail(email);
-            profile.setFullName(fullName != null ? fullName : email);
+            profile.setFullName(fullName != null && !fullName.isBlank() ? fullName : email);
             try { profile.setRole(Role.valueOf(role)); } catch (Exception e) { profile.setRole(Role.DEVELOPER); }
             return userRepo.save(profile);
         });

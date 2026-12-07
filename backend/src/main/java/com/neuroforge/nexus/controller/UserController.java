@@ -8,7 +8,8 @@ import com.neuroforge.nexus.entity.UserProfile;
 import com.neuroforge.nexus.service.UserService;
 import jakarta.validation.Valid;
 import org.springframework.security.access.prepost.PreAuthorize;
-import org.springframework.security.core.Authentication;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
+import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
@@ -25,15 +26,11 @@ public class UserController {
         this.userService = userService;
     }
 
-    // ── Public (authenticated) endpoints ──────────────────────────────────────
-
     @GetMapping("/me/role-information")
-    public RoleInformationDto myRoleInformation(Authentication auth) {
-        UserProfile user = userService.findByKeycloakId((String) auth.getPrincipal());
+    public RoleInformationDto myRoleInformation(@AuthenticationPrincipal Jwt jwt) {
+        UserProfile user = userService.findByKeycloakId(jwt.getSubject());
         return userService.getRoleInformation(user);
     }
-
-    // ── Admin-only endpoints ───────────────────────────────────────────────────
 
     @GetMapping
     @PreAuthorize("hasRole('ADMIN')")
@@ -60,8 +57,8 @@ public class UserController {
     @PreAuthorize("hasRole('ADMIN')")
     public UserProfileDto updateRole(@PathVariable UUID id,
                                      @Valid @RequestBody RoleChangeRequest request,
-                                     Authentication auth) {
-        UserProfile actor = userService.findByKeycloakId((String) auth.getPrincipal());
+                                     @AuthenticationPrincipal Jwt jwt) {
+        UserProfile actor = userService.findByKeycloakId(jwt.getSubject());
         return userService.updateRole(id, request.role(), actor, request.reason());
     }
 

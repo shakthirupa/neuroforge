@@ -64,12 +64,21 @@
           </div>
           <div class="form-row">
             <div class="field">
+              <label>Team</label>
+              <select formControlName="teamId">
+                <option value="">All teams</option>
+                <option *ngFor="let t of teamsForProject(form.get('projectId')?.value)" [value]="t.id">{{ t.name }}</option>
+              </select>
+            </div>
+            <div class="field">
               <label>Assignee</label>
               <select formControlName="assigneeId">
                 <option value="">Unassigned</option>
-                <option *ngFor="let u of users" [value]="u.id">{{ u.fullName }}</option>
+                <option *ngFor="let u of usersForTeam(form.get('teamId')?.value)" [value]="u.id">{{ u.fullName }}</option>
               </select>
             </div>
+          </div>
+          <div class="form-row">
             <div class="field">
               <label>Due Date</label>
               <input type="date" formControlName="dueDate" />

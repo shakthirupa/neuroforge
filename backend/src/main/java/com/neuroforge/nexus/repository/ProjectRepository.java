@@ -26,8 +26,20 @@ public interface ProjectRepository extends JpaRepository<Project, UUID> {
     @Query("SELECT p.status, COUNT(p) FROM Project p GROUP BY p.status")
     List<Object[]> countByStatus();
 
+    @Query("SELECT p.status, COUNT(p) FROM Project p JOIN ProjectMember pm ON pm.project = p WHERE pm.user.id = :userId GROUP BY p.status")
+    List<Object[]> countByStatusForMember(@Param("userId") UUID userId);
+
     @Query("SELECT p FROM Project p ORDER BY p.createdAt DESC LIMIT 5")
     List<Project> findTop5ByOrderByCreatedAtDesc();
 
+    @Query("SELECT p FROM Project p JOIN ProjectMember pm ON pm.project = p WHERE pm.user.id = :userId ORDER BY p.createdAt DESC LIMIT 5")
+    List<Project> findTop5ForMember(@Param("userId") UUID userId);
+
     long countByStatus(ProjectStatus status);
+
+    @Query("SELECT COUNT(p) FROM Project p JOIN ProjectMember pm ON pm.project = p WHERE pm.user.id = :userId AND p.status = :status")
+    long countByStatusForMember(@Param("userId") UUID userId, @Param("status") ProjectStatus status);
+
+    @Query("SELECT COUNT(p) FROM Project p JOIN ProjectMember pm ON pm.project = p WHERE pm.user.id = :userId")
+    long countForMember(@Param("userId") UUID userId);
 }

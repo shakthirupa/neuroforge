@@ -17,7 +17,8 @@ public class DashboardDto {
             long tasksInProgress,
             long tasksDone,
             long tasksBlocked,
-            List<ProjectDto.Response> recentProjects
+            List<ProjectDto.Response> recentProjects,
+            boolean isNewUser
     ) {}
 
     public record ChartData(String label, long count) {}

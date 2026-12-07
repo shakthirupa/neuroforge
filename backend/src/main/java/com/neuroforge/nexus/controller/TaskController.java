@@ -3,11 +3,13 @@ package com.neuroforge.nexus.controller;
 import com.neuroforge.nexus.dto.TaskDto;
 import com.neuroforge.nexus.entity.Priority;
 import com.neuroforge.nexus.entity.TaskStatus;
+import com.neuroforge.nexus.entity.UserProfile;
 import com.neuroforge.nexus.service.TaskService;
 import com.neuroforge.nexus.service.UserService;
 import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
-import org.springframework.security.core.Authentication;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
+import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
@@ -25,14 +27,15 @@ public class TaskController {
         this.userService = userService;
     }
 
-    private com.neuroforge.nexus.entity.UserProfile caller(Authentication auth) {
-        return userService.findByKeycloakId((String) auth.getPrincipal());
+    private UserProfile caller(Jwt jwt) {
+        return userService.findByKeycloakId(jwt.getSubject());
     }
 
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
-    public TaskDto.Response create(@Valid @RequestBody TaskDto.Request request, Authentication auth) {
-        return taskService.create(request, caller(auth));
+    public TaskDto.Response create(@Valid @RequestBody TaskDto.Request request,
+                                   @AuthenticationPrincipal Jwt jwt) {
+        return taskService.create(request, caller(jwt));
     }
 
     @GetMapping
@@ -54,36 +57,36 @@ public class TaskController {
     @PutMapping("/{id}")
     public TaskDto.Response update(@PathVariable UUID id,
                                    @Valid @RequestBody TaskDto.Request request,
-                                   Authentication auth) {
-        return taskService.update(id, request, caller(auth));
+                                   @AuthenticationPrincipal Jwt jwt) {
+        return taskService.update(id, request, caller(jwt));
     }
 
     @DeleteMapping("/{id}")
     @ResponseStatus(HttpStatus.NO_CONTENT)
-    public void delete(@PathVariable UUID id, Authentication auth) {
-        taskService.delete(id, caller(auth));
+    public void delete(@PathVariable UUID id, @AuthenticationPrincipal Jwt jwt) {
+        taskService.delete(id, caller(jwt));
     }
 
     @PatchMapping("/{id}/status")
     public TaskDto.Response updateStatus(@PathVariable UUID id,
                                          @RequestBody TaskDto.StatusRequest request,
-                                         Authentication auth) {
-        return taskService.updateStatus(id, request.status(), caller(auth));
+                                         @AuthenticationPrincipal Jwt jwt) {
+        return taskService.updateStatus(id, request.status(), caller(jwt));
     }
 
     @PatchMapping("/{id}/assignee")
     public TaskDto.Response updateAssignee(@PathVariable UUID id,
                                            @RequestBody TaskDto.AssigneeRequest request,
-                                           Authentication auth) {
-        return taskService.updateAssignee(id, request.assigneeId(), caller(auth));
+                                           @AuthenticationPrincipal Jwt jwt) {
+        return taskService.updateAssignee(id, request.assigneeId(), caller(jwt));
     }
 
     @PostMapping("/{id}/comments")
     @ResponseStatus(HttpStatus.CREATED)
     public TaskDto.CommentResponse addComment(@PathVariable UUID id,
                                               @RequestBody TaskDto.CommentRequest request,
-                                              Authentication auth) {
-        return taskService.addComment(id, request.content(), caller(auth));
+                                              @AuthenticationPrincipal Jwt jwt) {
+        return taskService.addComment(id, request.content(), caller(jwt));
     }
 
     @GetMapping("/{id}/comments")
