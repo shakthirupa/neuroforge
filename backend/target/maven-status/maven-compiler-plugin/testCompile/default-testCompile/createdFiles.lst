@@ -1,5 +1,0 @@
-com\neuroforge\nexus\controller\SecurityIntegrationTest.class
-com\neuroforge\nexus\controller\SecurityIntegrationTest$TestJwtConfig.class
-com\neuroforge\nexus\service\SprintServiceTest.class
-com\neuroforge\nexus\service\UserServiceTest.class
-com\neuroforge\nexus\service\ProjectServiceTest.class
