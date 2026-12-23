@@ -1,0 +1,133 @@
+<div class="layout">
+  <app-sidebar></app-sidebar>
+  <main class="main-content">
+
+    <div class="page-header">
+      <div>
+        <h2>Sprints</h2>
+        <p class="page-sub">Plan and track your development sprints</p>
+      </div>
+      <button *ngIf="canManage" class="create-btn" (click)="openCreate()">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+        New Sprint
+      </button>
+    </div>
+
+    <!-- Modal -->
+    <div class="modal-overlay" *ngIf="showForm" (click)="showForm=false">
+      <div class="modal-card" (click)="$event.stopPropagation()">
+        <div class="modal-header">
+          <h3>{{ editingSprint ? 'Edit Sprint' : 'Create Sprint' }}</h3>
+          <button class="modal-close" (click)="showForm=false">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+          </button>
+        </div>
+        <form [formGroup]="form" (ngSubmit)="submit()">
+          <div class="form-row">
+            <div class="field">
+              <label>Sprint Name *</label>
+              <input formControlName="name" placeholder="e.g. Sprint 1" />
+              <span class="error" *ngIf="form.get('name')?.invalid && form.get('name')?.touched">Required</span>
+            </div>
+            <div class="field">
+              <label>Project *</label>
+              <select formControlName="projectId">
+                <option value="">Select project</option>
+                <option *ngFor="let p of projects" [value]="p.id">{{ p.name }}</option>
+              </select>
+              <span class="error" *ngIf="form.get('projectId')?.invalid && form.get('projectId')?.touched">Required</span>
+            </div>
+          </div>
+          <div class="field">
+            <label>Sprint Goal</label>
+            <textarea formControlName="goal" rows="2" placeholder="What should this sprint achieve?"></textarea>
+          </div>
+          <div class="field">
+            <label>Description</label>
+            <textarea formControlName="description" rows="2" placeholder="Optional details"></textarea>
+          </div>
+          <div class="date-row">
+            <div class="field">
+              <label>Start Date</label>
+              <input type="date" formControlName="startDate" />
+            </div>
+            <div class="field">
+              <label>End Date</label>
+              <input type="date" formControlName="endDate" />
+            </div>
+          </div>
+          <div class="form-actions">
+            <button type="button" class="back-btn" (click)="showForm=false">Cancel</button>
+            <button type="submit" class="create-btn" [disabled]="form.invalid">Save Sprint</button>
+          </div>
+        </form>
+      </div>
+    </div>
+
+    <div class="filters">
+      <select class="status-select" [(ngModel)]="filterProjectId" (change)="load()">
+        <option value="">All Projects</option>
+        <option *ngFor="let p of projects" [value]="p.id">{{ p.name }}</option>
+      </select>
+    </div>
+
+    <div *ngIf="loading" class="loading">Loading sprints...</div>
+
+    <div class="empty-state" *ngIf="!loading && sprints.length === 0">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+      <p>No sprints found.</p>
+    </div>
+
+    <div class="sprint-list" *ngIf="!loading && sprints.length > 0">
+      <div class="sprint-card" *ngFor="let sprint of sprints">
+        <div class="sprint-header">
+          <div>
+            <div class="sprint-name">{{ sprint.name }}</div>
+            <div class="sprint-project">{{ sprint.projectName }}</div>
+          </div>
+          <span class="status-badge" [class]="statusClass(sprint.status)">{{ sprint.status }}</span>
+        </div>
+
+        <p class="sprint-goal" *ngIf="sprint.goal">🎯 {{ sprint.goal }}</p>
+
+        <!-- Story Points Summary -->
+        <div class="sp-summary">
+          <div class="sp-item">
+            <span class="sp-label">Committed</span>
+            <span class="sp-value">{{ sprint.totalStoryPoints }} SP</span>
+          </div>
+          <div class="sp-item">
+            <span class="sp-label">Completed</span>
+            <span class="sp-value completed">{{ sprint.completedStoryPoints }} SP</span>
+          </div>
+          <div class="sp-item">
+            <span class="sp-label">Remaining</span>
+            <span class="sp-value remaining">{{ sprint.remainingStoryPoints }} SP</span>
+          </div>
+        </div>
+
+        <div class="progress-row">
+          <div class="progress-track">
+            <div class="progress-fill" [style.width.%]="sprint.completionPercentage"></div>
+          </div>
+          <span class="progress-pct">{{ sprint.completionPercentage }}%</span>
+        </div>
+        <div class="sprint-stats">
+          <span>{{ sprint.completedTasks }}/{{ sprint.totalTasks }} tasks</span>
+          <span *ngIf="sprint.startDate">{{ sprint.startDate | date:'mediumDate' }} → {{ sprint.endDate | date:'mediumDate' }}</span>
+        </div>
+
+        <div class="card-actions">
+          <button class="action-btn" (click)="viewDetail(sprint.id)">View</button>
+          <button class="action-btn analytics-btn" (click)="viewAnalytics(sprint.id)">📊 Analytics</button>
+          <button class="action-btn" *ngIf="canManage && sprint.status === 'PLANNED'" (click)="startSprint(sprint)">▶ Start</button>
+          <button class="action-btn" *ngIf="canManage && sprint.status === 'ACTIVE'" (click)="completeSprint(sprint)">✓ Complete</button>
+          <button class="action-btn danger" *ngIf="canManage && (sprint.status === 'PLANNED' || sprint.status === 'ACTIVE')" (click)="cancelSprint(sprint)">✕ Cancel</button>
+          <button class="action-btn" *ngIf="canManage && sprint.status !== 'ACTIVE' && sprint.status !== 'COMPLETED' && sprint.status !== 'CANCELLED'" (click)="openEdit(sprint)">Edit</button>
+          <button class="action-btn danger" *ngIf="canManage && sprint.status !== 'ACTIVE'" (click)="delete(sprint)">Delete</button>
+        </div>
+      </div>
+    </div>
+
+  </main>
+</div>

@@ -1,0 +1,293 @@
+<div class="layout">
+  <app-sidebar></app-sidebar>
+  <main class="main-content">
+
+    <div class="page-header">
+      <div>
+        <h2>CI/CD &amp; Deployments</h2>
+        <p class="page-sub">Monitor pipelines, trigger builds, deploy and rollback releases</p>
+      </div>
+      <span class="role-badge">{{ auth.primaryRoleDisplay }}</span>
+      <button class="new-pipeline-btn" *ngIf="canCreate" (click)="openCreateModal()">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" width="14" height="14"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+        New Pipeline
+      </button>
+    </div>
+
+    <!-- Tabs -->
+    <div class="tabs">
+      <button class="tab-btn" [class.active]="activeTab==='pipelines'" (click)="setTab('pipelines')">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 2L2 7l10 5 10-5-10-5z"/><path d="M2 17l10 5 10-5M2 12l10 5 10-5"/></svg>
+        Pipelines
+      </button>
+      <button class="tab-btn" [class.active]="activeTab==='deployments'" (click)="setTab('deployments')">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/></svg>
+        All Deployments
+      </button>
+    </div>
+
+    <!-- ── PIPELINES TAB ── -->
+    <ng-container *ngIf="activeTab==='pipelines'">
+      <div *ngIf="loading" class="loading">
+        <div class="spinner"></div> Loading pipelines...
+      </div>
+
+      <div class="pipeline-grid" *ngIf="!loading">
+        <div class="empty-state" *ngIf="pipelines.length === 0">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" width="40" height="40"><path d="M12 2L2 7l10 5 10-5-10-5z"/><path d="M2 17l10 5 10-5M2 12l10 5 10-5"/></svg>
+          <p>No pipelines found.</p>
+        </div>
+
+        <div class="pipeline-card" *ngFor="let p of pipelines" (click)="openDetail(p)">
+          <div class="pipeline-top">
+            <span class="status-dot" [class]="statusClass(p.status)"></span>
+            <div class="pipeline-name">{{ p.name }}</div>
+            <span class="pipeline-status-badge" [class]="statusClass(p.status)">{{ p.status }}</span>
+          </div>
+
+          <div class="pipeline-meta">
+            <span class="meta-item">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" width="12" height="12"><path d="M9 19c-5 1.5-5-2.5-7-3m14 6v-3.87a3.37 3.37 0 0 0-.94-2.61c3.14-.35 6.44-1.54 6.44-7A5.44 5.44 0 0 0 20 4.77 5.07 5.07 0 0 0 19.91 1S18.73.65 16 2.48a13.38 13.38 0 0 0-7 0C6.27.65 5.09 1 5.09 1A5.07 5.07 0 0 0 5 4.77a5.44 5.44 0 0 0-1.5 3.78c0 5.42 3.3 6.61 6.44 7A3.37 3.37 0 0 0 9 18.13V22"/></svg>
+              {{ p.repository }}
+            </span>
+            <span class="meta-item">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" width="12" height="12"><line x1="6" y1="3" x2="6" y2="15"/><circle cx="18" cy="6" r="3"/><circle cx="6" cy="18" r="3"/><path d="M18 9a9 9 0 0 1-9 9"/></svg>
+              {{ p.branch }}
+            </span>
+            <span class="meta-item" *ngIf="p.projectName">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" width="12" height="12"><path d="M2 7l10-5 10 5v10l-10 5L2 17V7z"/></svg>
+              {{ p.projectName }}
+            </span>
+          </div>
+
+          <div class="build-info" *ngIf="p.latestBuildNumber">
+            <span class="build-num">#{{ p.latestBuildNumber }}</span>
+            <span class="build-by">by {{ p.latestTriggeredBy }}</span>
+            <span class="build-dur">{{ formatDuration(p.latestDurationSeconds) }}</span>
+          </div>
+
+          <div class="pipeline-actions" (click)="$event.stopPropagation()">
+            <button class="action-btn trigger-btn" *ngIf="canTrigger" (click)="openModal('trigger', p)">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="13" height="13"><polygon points="5 3 19 12 5 21 5 3"/></svg>
+              Trigger
+            </button>
+            <button class="action-btn deploy-btn" *ngIf="canDeploy" (click)="openModal('deploy', p)">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="13" height="13"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/></svg>
+              Deploy
+            </button>
+            <button class="action-btn rollback-btn" *ngIf="canDeploy" (click)="openModal('rollback', p)">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="13" height="13"><polyline points="1 4 1 10 7 10"/><path d="M3.51 15a9 9 0 1 0 .49-4.5"/></svg>
+              Rollback
+            </button>
+          </div>
+        </div>
+      </div>
+    </ng-container>
+
+    <!-- ── DEPLOYMENTS TAB ── -->
+    <ng-container *ngIf="activeTab==='deployments'">
+      <div *ngIf="deploymentsLoading" class="loading"><div class="spinner"></div> Loading...</div>
+      <div class="table-card" *ngIf="!deploymentsLoading">
+        <div class="empty-state" *ngIf="allDeployments.length === 0">
+          <p>No deployments yet.</p>
+        </div>
+        <table *ngIf="allDeployments.length > 0">
+          <thead>
+            <tr>
+              <th>Pipeline</th>
+              <th>Environment</th>
+              <th>Version</th>
+              <th>Status</th>
+              <th>Deployed By</th>
+              <th>Deployed At</th>
+              <th>Rollback From</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr *ngFor="let d of allDeployments" class="table-row-in">
+              <td>{{ d.id | slice:0:8 }}</td>
+              <td><span class="env-badge" [class]="d.environment.toLowerCase()">{{ d.environment }}</span></td>
+              <td><code class="version-code">{{ d.version }}</code></td>
+              <td><span class="status-badge" [class]="statusClass(d.status)">{{ d.status }}</span></td>
+              <td>{{ d.deployedBy }}</td>
+              <td class="date-cell">{{ d.deployedAt | date:'medium' }}</td>
+              <td class="date-cell">{{ d.rolledBackFrom || '—' }}</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </ng-container>
+
+  </main>
+</div>
+
+<!-- ── DETAIL PANEL ── -->
+<div class="detail-overlay" *ngIf="selectedPipeline || detailLoading" (click)="closeDetail()">
+  <div class="detail-panel" (click)="$event.stopPropagation()">
+    <div *ngIf="detailLoading" class="loading"><div class="spinner"></div></div>
+
+    <ng-container *ngIf="selectedPipeline && !detailLoading">
+      <div class="detail-header">
+        <div>
+          <div class="detail-title">{{ selectedPipeline.name }}</div>
+          <div class="detail-sub">{{ selectedPipeline.repository }} · {{ selectedPipeline.branch }}</div>
+        </div>
+        <button class="close-btn" (click)="closeDetail()">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="18" height="18"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+        </button>
+      </div>
+
+      <div class="detail-tabs">
+        <button [class.active]="detailTab==='runs'" (click)="detailTab='runs'">Build Runs</button>
+        <button [class.active]="detailTab==='deployments'" (click)="detailTab='deployments'">Deployments</button>
+      </div>
+
+      <!-- Runs -->
+      <div class="run-list" *ngIf="detailTab==='runs'">
+        <div class="run-item" [class.run-selected]="selectedRun?.id === r.id" *ngFor="let r of selectedPipeline.recentRuns" (click)="selectRun(r)">
+          <span class="status-dot sm" [class]="statusClass(r.status)"></span>
+          <div class="run-info">
+            <div class="run-title">#{{ r.buildNumber }} — {{ r.commitMessage || 'No message' }}</div>
+            <div class="run-meta">
+              <span>{{ r.triggeredBy }}</span>
+              <span *ngIf="r.commitSha" class="sha-badge">{{ r.commitSha }}</span>
+              <span>{{ formatDuration(r.durationSeconds) }}</span>
+              <span>{{ r.startedAt | date:'short' }}</span>
+            </div>
+          </div>
+          <span class="run-status" [class]="statusClass(r.status)">{{ r.status }}</span>
+          <a *ngIf="r.ghRunUrl" [href]="r.ghRunUrl" target="_blank" class="log-link" (click)="$event.stopPropagation()">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="13" height="13"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" y1="14" x2="21" y2="3"/></svg>
+          </a>
+        </div>
+        <div class="log-panel" *ngIf="selectedRun">
+          <div class="log-panel-header">
+            <span>Logs — Build #{{ selectedRun.buildNumber }}</span>
+            <a *ngIf="selectedRun.ghRunUrl" [href]="selectedRun.ghRunUrl" target="_blank" class="log-link">Open in GitHub ↗</a>
+          </div>
+          <div *ngIf="logLoading" class="log-loading"><div class="spinner sm"></div> Loading logs...</div>
+          <pre *ngIf="!logLoading && logContent" class="log-content">{{ logContent }}</pre>
+        </div>
+        <div class="empty-state" *ngIf="selectedPipeline.recentRuns.length === 0"><p>No runs yet.</p></div>
+      </div>
+
+      <!-- Deployments -->
+      <div class="run-list" *ngIf="detailTab==='deployments'">
+        <div class="run-item" *ngFor="let d of selectedPipeline.recentDeployments">
+          <span class="status-dot sm" [class]="statusClass(d.status)"></span>
+          <div class="run-info">
+            <div class="run-title">
+              <span class="env-badge" [class]="d.environment.toLowerCase()">{{ d.environment }}</span>
+              <code class="version-code">{{ d.version }}</code>
+              <span *ngIf="d.rolledBackFrom" class="rollback-tag">↩ from {{ d.rolledBackFrom }}</span>
+            </div>
+            <div class="run-meta">
+              <span>{{ d.deployedBy }}</span>
+              <span>{{ d.deployedAt | date:'short' }}</span>
+            </div>
+          </div>
+          <span class="run-status" [class]="statusClass(d.status)">{{ d.status }}</span>
+        </div>
+        <div class="empty-state" *ngIf="selectedPipeline.recentDeployments.length === 0"><p>No deployments yet.</p></div>
+      </div>
+    </ng-container>
+  </div>
+</div>
+
+<!-- ── MODALS ── -->
+<div class="modal-overlay" *ngIf="modal" (click)="closeModal()">
+  <div class="modal-card" (click)="$event.stopPropagation()">
+
+    <!-- Create -->
+    <ng-container *ngIf="modal.type==='create'">
+      <div class="modal-header">
+        <h3>New Pipeline</h3>
+        <button class="close-btn" (click)="closeModal()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="18" height="18"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></button>
+      </div>
+      <div class="form-group">
+        <label>Pipeline Name</label>
+        <input type="text" [(ngModel)]="createName" placeholder="e.g. backend-ci" />
+      </div>
+      <div class="form-group">
+        <label>GitHub Owner</label>
+        <input type="text" [(ngModel)]="createGhOwner" placeholder="e.g. myorg" />
+      </div>
+      <div class="form-group">
+        <label>GitHub Repo</label>
+        <input type="text" [(ngModel)]="createGhRepo" placeholder="e.g. my-repo" />
+      </div>
+      <div class="form-group">
+        <label>Workflow File</label>
+        <input type="text" [(ngModel)]="createGhWorkflowId" placeholder="e.g. ci.yml" />
+      </div>
+      <div class="form-group">
+        <label>Branch</label>
+        <input type="text" [(ngModel)]="createBranch" placeholder="main" />
+      </div>
+      <div class="dialog-actions">
+        <button class="back-btn" (click)="closeModal()">Cancel</button>
+        <button class="create-btn" (click)="confirmCreate()" [disabled]="!createName.trim() || !createGhOwner.trim() || !createGhRepo.trim() || !createGhWorkflowId.trim()">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" width="13" height="13"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+          Create
+        </button>
+      </div>
+    </ng-container>
+
+    <!-- Trigger -->
+    <ng-container *ngIf="modal.type==='trigger'">
+      <div class="modal-header">
+        <h3>Trigger Pipeline</h3>
+        <button class="close-btn" (click)="closeModal()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="18" height="18"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></button>
+      </div>
+      <p class="modal-sub">Trigger a new build run for <strong>{{ modal.pipeline.name }}</strong> on branch <strong>{{ modal.pipeline.branch }}</strong>.</p>
+      <div class="dialog-actions">
+        <button class="back-btn" (click)="closeModal()">Cancel</button>
+        <button class="create-btn" (click)="confirmTrigger()">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="14" height="14"><polygon points="5 3 19 12 5 21 5 3"/></svg>
+          Trigger Build
+        </button>
+      </div>
+    </ng-container>
+
+    <!-- Deploy -->
+    <ng-container *ngIf="modal.type==='deploy'">
+      <div class="modal-header">
+        <h3>Deploy Pipeline</h3>
+        <button class="close-btn" (click)="closeModal()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="18" height="18"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></button>
+      </div>
+      <p class="modal-sub">Deploy <strong>{{ modal.pipeline.name }}</strong> to an environment.</p>
+      <div class="form-group">
+        <label>Environment</label>
+        <select [(ngModel)]="deployEnv">
+          <option *ngFor="let e of envOptions" [value]="e">{{ e }}</option>
+        </select>
+      </div>
+      <div class="form-group">
+        <label>Version</label>
+        <input type="text" [(ngModel)]="deployVersion" placeholder="e.g. v1.0.12" />
+      </div>
+      <div class="dialog-actions">
+        <button class="back-btn" (click)="closeModal()">Cancel</button>
+        <button class="create-btn" (click)="confirmDeploy()" [disabled]="!deployVersion.trim()">Deploy</button>
+      </div>
+    </ng-container>
+
+    <!-- Rollback -->
+    <ng-container *ngIf="modal.type==='rollback'">
+      <div class="modal-header">
+        <h3>Rollback Pipeline</h3>
+        <button class="close-btn" (click)="closeModal()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="18" height="18"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></button>
+      </div>
+      <p class="modal-sub">Roll back <strong>{{ modal.pipeline.name }}</strong> PROD to a previous version.</p>
+      <div class="form-group">
+        <label>Target Version</label>
+        <input type="text" [(ngModel)]="rollbackVersion" placeholder="e.g. v1.0.10" />
+      </div>
+      <div class="dialog-actions">
+        <button class="back-btn" (click)="closeModal()">Cancel</button>
+        <button class="create-btn danger-btn" (click)="confirmRollback()" [disabled]="!rollbackVersion.trim()">Rollback</button>
+      </div>
+    </ng-container>
+
+  </div>
+</div>

@@ -1,0 +1,406 @@
+<div class="layout">
+  <app-sidebar></app-sidebar>
+  <main class="board-main">
+
+    <!-- ── Page Header ── -->
+    <div class="page-header">
+      <div>
+        <h2>Sprint Board</h2>
+        <p class="page-sub">Sprints, Tasks &amp; Kanban — all in one place</p>
+      </div>
+      <div class="header-actions">
+        <div class="view-toggle">
+          <button [class.active]="view==='kanban'" (click)="view='kanban'">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="18" rx="1"/><rect x="14" y="3" width="7" height="11" rx="1"/></svg>
+            Kanban
+          </button>
+          <button [class.active]="view==='list'" (click)="view='list'">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="8" y1="6" x2="21" y2="6"/><line x1="8" y1="12" x2="21" y2="12"/><line x1="8" y1="18" x2="21" y2="18"/><circle cx="3" cy="6" r="1.5" fill="currentColor"/><circle cx="3" cy="12" r="1.5" fill="currentColor"/><circle cx="3" cy="18" r="1.5" fill="currentColor"/></svg>
+            List
+          </button>
+        </div>
+        <button class="btn-primary" *ngIf="canManage" (click)="openAddTask()">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+          Add Task
+        </button>
+        <button class="btn-secondary" *ngIf="canManage" (click)="openCreateSprint()">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+          New Sprint
+        </button>
+      </div>
+    </div>
+
+    <!-- ── Two-column layout: left sidebar + right content ── -->
+    <div class="board-layout">
+
+      <!-- ── Sprint Sidebar ── -->
+      <aside class="sprint-sidebar">
+        <div class="sidebar-section-title">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+          Sprints
+        </div>
+
+        <div class="sprint-list">
+          <div *ngFor="let s of sprints"
+               class="sprint-item"
+               [class.selected]="activeSprint?.id === s.id"
+               [class.active-sprint]="s.status === 'ACTIVE'"
+               (click)="selectSprint(s)">
+            <div class="sprint-item-top">
+              <span class="sprint-item-name">{{ s.name }}</span>
+              <span class="sprint-status-dot" [class]="statusClass(s.status)"></span>
+            </div>
+            <div class="sprint-item-meta">
+              <span class="sprint-item-project">{{ s.projectName }}</span>
+              <span class="sprint-item-sp">{{ s.completedStoryPoints }}/{{ s.totalStoryPoints }} SP</span>
+            </div>
+            <div class="sprint-item-bar">
+              <div class="sprint-item-fill" [style.width.%]="s.completionPercentage"></div>
+            </div>
+            <div class="sprint-item-actions" *ngIf="canManage">
+              <button class="icon-btn" title="Start" *ngIf="s.status==='PLANNED'" (click)="startSprint(s,$event)">▶</button>
+              <button class="icon-btn" title="Complete" *ngIf="s.status==='ACTIVE'" (click)="completeSprint(s,$event)">✓</button>
+              <button class="icon-btn" title="Edit" *ngIf="s.status!=='COMPLETED'&&s.status!=='CANCELLED'" (click)="openEditSprint(s,$event)">✎</button>
+              <button class="icon-btn danger" title="Delete" *ngIf="s.status!=='ACTIVE'" (click)="deleteSprint(s,$event)">✕</button>
+            </div>
+          </div>
+
+          <div class="sprint-empty" *ngIf="sprints.length===0">
+            <p>No sprints yet.</p>
+          </div>
+        </div>
+      </aside>
+
+      <!-- ── Main Content ── -->
+      <div class="board-content">
+
+        <!-- ── Active Sprint Header ── -->
+        <div class="active-sprint-banner" *ngIf="activeSprint">
+          <div class="asb-left">
+            <div class="asb-badge">ACTIVE SPRINT</div>
+            <div class="asb-name">{{ activeSprint.name }}</div>
+            <div class="asb-goal" *ngIf="activeSprint.goal">🎯 {{ activeSprint.goal }}</div>
+          </div>
+          <div class="asb-stats">
+            <div class="asb-stat">
+              <span class="asb-stat-val">{{ activeSprint.totalTasks }}</span>
+              <span class="asb-stat-lbl">Tasks</span>
+            </div>
+            <div class="asb-stat">
+              <span class="asb-stat-val cyan">{{ activeSprint.completedStoryPoints }}</span>
+              <span class="asb-stat-lbl">SP Done</span>
+            </div>
+            <div class="asb-stat">
+              <span class="asb-stat-val yellow">{{ activeSprint.remainingStoryPoints }}</span>
+              <span class="asb-stat-lbl">SP Left</span>
+            </div>
+            <div class="asb-stat">
+              <span class="asb-stat-val" [class.red]="daysLeft<=2">{{ daysLeft }}</span>
+              <span class="asb-stat-lbl">Days Left</span>
+            </div>
+          </div>
+          <div class="asb-progress">
+            <div class="asb-progress-label">{{ sprintProgress }}% complete</div>
+            <div class="asb-progress-track">
+              <div class="asb-progress-fill" [style.width.%]="sprintProgress"></div>
+            </div>
+            <div class="asb-dates" *ngIf="activeSprint.startDate">
+              {{ activeSprint.startDate | date:'MMM d' }} → {{ activeSprint.endDate | date:'MMM d' }}
+            </div>
+          </div>
+        </div>
+
+        <!-- ── Analytics Row ── -->
+        <div class="analytics-row" *ngIf="activeSprint">
+          <div class="analytics-card velocity">
+            <div class="ac-icon">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg>
+            </div>
+            <div class="ac-body">
+              <div class="ac-value">{{ activeSprint.completedStoryPoints }}</div>
+              <div class="ac-label">Velocity (SP)</div>
+            </div>
+          </div>
+          <div class="analytics-card tasks-done">
+            <div class="ac-icon green">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><polyline points="20 6 9 17 4 12"/></svg>
+            </div>
+            <div class="ac-body">
+              <div class="ac-value">{{ activeSprint.completedTasks }}<span class="ac-total">/{{ activeSprint.totalTasks }}</span></div>
+              <div class="ac-label">Tasks Done</div>
+            </div>
+          </div>
+          <div class="analytics-card story-points">
+            <div class="ac-icon purple">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="10"/><path d="M12 8v4l3 3"/></svg>
+            </div>
+            <div class="ac-body">
+              <div class="ac-value">{{ activeSprint.totalStoryPoints }}</div>
+              <div class="ac-label">Total Story Points</div>
+            </div>
+          </div>
+          <div class="analytics-card burndown-mini" *ngIf="burndown && burndown.points.length > 0">
+            <div class="ac-chart-label">Burndown</div>
+            <div class="ac-chart-wrap">
+              <canvas #burndownCanvas></canvas>
+            </div>
+          </div>
+        </div>
+
+        <!-- ── Filters ── -->
+        <div class="filters-bar">
+          <div class="search-wrap">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+            <input [(ngModel)]="filterSearch" (input)="loadTasks()" placeholder="Search tasks..." />
+          </div>
+          <select [(ngModel)]="filterProjectId" (change)="filterSprintId=''; loadSprints()">
+            <option value="">All Projects</option>
+            <option *ngFor="let p of projects" [value]="p.id">{{ p.name }}</option>
+          </select>
+          <select [(ngModel)]="filterSprintId" (change)="loadTasks()">
+            <option value="">All Sprints</option>
+            <option *ngFor="let s of sprintsForProject(filterProjectId)" [value]="s.id">{{ s.name }}</option>
+          </select>
+          <select [(ngModel)]="filterAssignee" (change)="loadTasks()">
+            <option value="">All Assignees</option>
+            <option *ngFor="let u of users" [value]="u.id">{{ u.fullName }}</option>
+          </select>
+          <select [(ngModel)]="filterPriority" (change)="loadTasks()">
+            <option value="">All Priorities</option>
+            <option value="CRITICAL">Critical</option>
+            <option value="HIGH">High</option>
+            <option value="MEDIUM">Medium</option>
+            <option value="LOW">Low</option>
+          </select>
+        </div>
+
+        <!-- ── Loading ── -->
+        <div class="loading" *ngIf="loading">
+          <div class="spinner"></div> Loading...
+        </div>
+
+        <!-- ── KANBAN VIEW ── -->
+        <div class="kanban-board" *ngIf="!loading && view==='kanban'" cdkDropListGroup>
+          <div class="kanban-col" *ngFor="let col of columns">
+            <div class="col-header" [style.border-bottom-color]="col.color">
+              <div class="col-header-left">
+                <span class="col-dot" [style.background]="col.color"></span>
+                <span class="col-title">{{ col.label }}</span>
+                <span class="col-count">{{ col.tasks.length }}</span>
+              </div>
+              <button class="col-add-btn" *ngIf="canManage" (click)="openAddTask(col.status)" title="Add task">+</button>
+            </div>
+
+            <div class="col-body"
+                 cdkDropList
+                 [id]="col.status"
+                 [cdkDropListData]="col.tasks"
+                 [cdkDropListConnectedTo]="columnIds"
+                 (cdkDropListDropped)="drop($event, col)">
+
+              <div class="col-empty" *ngIf="col.tasks.length===0">Drop tasks here</div>
+
+              <div class="task-card"
+                   *ngFor="let task of col.tasks"
+                   cdkDrag [cdkDragData]="task">
+
+                <div class="tc-header">
+                  <span class="tc-id">NF-{{ task.id.substring(0,6).toUpperCase() }}</span>
+                  <div class="tc-header-right">
+                    <span class="priority-pip" [class]="priorityClass(task.priority)" [title]="task.priority"></span>
+                    <button class="tc-edit" *ngIf="canManage" (click)="openEditTask(task,$event)" title="Edit">✎</button>
+                    <button class="tc-del" *ngIf="canManage" (click)="deleteTask(task,$event)" title="Delete">✕</button>
+                  </div>
+                </div>
+
+                <div class="tc-title">{{ task.title }}</div>
+
+                <div class="tc-tags">
+                  <span class="tc-tag project">{{ task.projectName }}</span>
+                  <span class="tc-tag sprint" *ngIf="task.sprintName">{{ task.sprintName }}</span>
+                </div>
+
+                <div class="tc-footer">
+                  <div class="tc-assignee" *ngIf="task.assignee">
+                    <span class="avatar">{{ initials(task.assignee.fullName) }}</span>
+                    <span class="assignee-name">{{ task.assignee.fullName.split(' ')[0] }}</span>
+                  </div>
+                  <span class="tc-unassigned" *ngIf="!task.assignee">Unassigned</span>
+                  <div class="tc-footer-right">
+                    <span class="sp-badge" *ngIf="task.storyPoints">{{ task.storyPoints }} SP</span>
+                    <span class="due-badge" [class.overdue]="task.overdue" *ngIf="task.dueDate">{{ task.dueDate | date:'MMM d' }}</span>
+                  </div>
+                </div>
+
+                <div *cdkDragPlaceholder class="drag-placeholder"></div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- ── LIST VIEW ── -->
+        <div class="task-list-view" *ngIf="!loading && view==='list'">
+          <div class="list-empty" *ngIf="allTasks.length===0">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M9 12l2 2 4-4"/></svg>
+            <p>No tasks found.</p>
+          </div>
+          <table *ngIf="allTasks.length>0">
+            <thead>
+              <tr>
+                <th>ID</th><th>Title</th><th>Sprint</th><th>Assignee</th>
+                <th>Priority</th><th>Status</th><th>SP</th><th>Due</th>
+                <th *ngIf="canManage"></th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr *ngFor="let task of allTasks">
+                <td class="task-id-cell">NF-{{ task.id.substring(0,6).toUpperCase() }}</td>
+                <td class="task-title-cell">{{ task.title }}</td>
+                <td class="muted">{{ task.sprintName || '—' }}</td>
+                <td>
+                  <div class="assignee-cell" *ngIf="task.assignee">
+                    <span class="avatar sm">{{ initials(task.assignee.fullName) }}</span>
+                    {{ task.assignee.fullName.split(' ')[0] }}
+                  </div>
+                  <span class="muted" *ngIf="!task.assignee">—</span>
+                </td>
+                <td><span class="priority-badge" [class]="priorityClass(task.priority)">{{ task.priority }}</span></td>
+                <td><span class="status-badge" [class]="task.status.toLowerCase().replace('_','-')">{{ task.status.replace('_',' ') }}</span></td>
+                <td class="muted">{{ task.storyPoints ?? '—' }}</td>
+                <td class="muted" [class.overdue-cell]="task.overdue">{{ task.dueDate ? (task.dueDate | date:'MMM d') : '—' }}</td>
+                <td *ngIf="canManage">
+                  <div class="row-actions">
+                    <button class="icon-btn" (click)="openEditTask(task,$event)">✎</button>
+                    <button class="icon-btn danger" (click)="deleteTask(task,$event)">✕</button>
+                  </div>
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+      </div><!-- /board-content -->
+    </div><!-- /board-layout -->
+
+    <!-- ── Sprint Modal ── -->
+    <div class="modal-overlay" *ngIf="showSprintForm" (click)="showSprintForm=false">
+      <div class="modal" (click)="$event.stopPropagation()">
+        <div class="modal-header">
+          <h3>{{ editingSprint ? 'Edit Sprint' : 'Create Sprint' }}</h3>
+          <button class="modal-close" (click)="showSprintForm=false">✕</button>
+        </div>
+        <form [formGroup]="sprintForm" (ngSubmit)="submitSprint()">
+          <div class="form-row">
+            <div class="field">
+              <label>Sprint Name *</label>
+              <input formControlName="name" placeholder="e.g. Sprint 3" />
+            </div>
+            <div class="field">
+              <label>Project *</label>
+              <select formControlName="projectId">
+                <option value="">Select project</option>
+                <option *ngFor="let p of projects" [value]="p.id">{{ p.name }}</option>
+              </select>
+            </div>
+          </div>
+          <div class="field">
+            <label>Sprint Goal</label>
+            <textarea formControlName="goal" rows="2" placeholder="What should this sprint achieve?"></textarea>
+          </div>
+          <div class="form-row">
+            <div class="field">
+              <label>Start Date</label>
+              <input type="date" formControlName="startDate" />
+            </div>
+            <div class="field">
+              <label>End Date</label>
+              <input type="date" formControlName="endDate" />
+            </div>
+          </div>
+          <div class="modal-actions">
+            <button type="button" class="btn-ghost" (click)="showSprintForm=false">Cancel</button>
+            <button type="submit" class="btn-primary" [disabled]="sprintForm.invalid">Save Sprint</button>
+          </div>
+        </form>
+      </div>
+    </div>
+
+    <!-- ── Task Modal ── -->
+    <div class="modal-overlay" *ngIf="showTaskForm" (click)="showTaskForm=false">
+      <div class="modal modal-lg" (click)="$event.stopPropagation()">
+        <div class="modal-header">
+          <h3>{{ editingTask ? 'Edit Task' : 'Create Task' }}</h3>
+          <button class="modal-close" (click)="showTaskForm=false">✕</button>
+        </div>
+        <form [formGroup]="taskForm" (ngSubmit)="submitTask()">
+          <div class="field">
+            <label>Title *</label>
+            <input formControlName="title" placeholder="Task title" />
+          </div>
+          <div class="field">
+            <label>Description</label>
+            <textarea formControlName="description" rows="2" placeholder="Optional details"></textarea>
+          </div>
+          <div class="form-row">
+            <div class="field">
+              <label>Project *</label>
+              <select formControlName="projectId">
+                <option value="">Select project</option>
+                <option *ngFor="let p of projects" [value]="p.id">{{ p.name }}</option>
+              </select>
+            </div>
+            <div class="field">
+              <label>Sprint</label>
+              <select formControlName="sprintId">
+                <option value="">No sprint</option>
+                <option *ngFor="let s of sprintsForProject(taskForm.get('projectId')?.value)" [value]="s.id">{{ s.name }}</option>
+              </select>
+            </div>
+          </div>
+          <div class="form-row">
+            <div class="field">
+              <label>Assignee</label>
+              <select formControlName="assigneeId">
+                <option value="">Unassigned</option>
+                <option *ngFor="let u of users" [value]="u.id">{{ u.fullName }}</option>
+              </select>
+            </div>
+            <div class="field">
+              <label>Priority</label>
+              <select formControlName="priority">
+                <option value="LOW">Low</option>
+                <option value="MEDIUM">Medium</option>
+                <option value="HIGH">High</option>
+                <option value="CRITICAL">Critical</option>
+              </select>
+            </div>
+          </div>
+          <div class="form-row">
+            <div class="field">
+              <label>Status</label>
+              <select formControlName="status">
+                <option value="TODO">To Do</option>
+                <option value="IN_PROGRESS">In Progress</option>
+                <option value="IN_REVIEW">In Review</option>
+                <option value="DONE">Done</option>
+              </select>
+            </div>
+            <div class="field">
+              <label>Story Points</label>
+              <input type="number" formControlName="storyPoints" placeholder="e.g. 5" min="1" max="100" />
+            </div>
+            <div class="field">
+              <label>Due Date</label>
+              <input type="date" formControlName="dueDate" />
+            </div>
+          </div>
+          <div class="modal-actions">
+            <button type="button" class="btn-ghost" (click)="showTaskForm=false">Cancel</button>
+            <button type="submit" class="btn-primary" [disabled]="taskForm.invalid">{{ editingTask ? 'Update Task' : 'Create Task' }}</button>
+          </div>
+        </form>
+      </div>
+    </div>
+
+  </main>
+</div>

@@ -1,0 +1,140 @@
+<div class="layout">
+  <app-sidebar></app-sidebar>
+  <main class="main-content">
+
+    <div class="page-header">
+      <div>
+        <h2>CI/CD Dashboard</h2>
+        <p class="page-sub">Build metrics, pipeline health and deployment overview</p>
+      </div>
+      <div class="header-actions">
+        <a routerLink="/cicd/pipelines" class="create-btn">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2L2 7l10 5 10-5-10-5z"/><path d="M2 17l10 5 10-5M2 12l10 5 10-5"/></svg>
+          Manage Pipelines
+        </a>
+      </div>
+    </div>
+
+    <div *ngIf="loading" class="loading"><div class="spinner"></div> Loading dashboard...</div>
+
+    <ng-container *ngIf="!loading && dashboard">
+
+      <!-- KPI Cards -->
+      <div class="kpi-grid">
+        <div class="kpi-card blue">
+          <div class="kpi-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 2L2 7l10 5 10-5-10-5z"/><path d="M2 17l10 5 10-5M2 12l10 5 10-5"/></svg></div>
+          <div class="kpi-body">
+            <div class="kpi-value">{{ dashboard.totalBuilds }}</div>
+            <div class="kpi-label">Total Builds</div>
+          </div>
+        </div>
+        <div class="kpi-card green">
+          <div class="kpi-icon success"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><polyline points="20 6 9 17 4 12"/></svg></div>
+          <div class="kpi-body">
+            <div class="kpi-value">{{ dashboard.successfulBuilds }}</div>
+            <div class="kpi-label">Successful</div>
+          </div>
+        </div>
+        <div class="kpi-card red">
+          <div class="kpi-icon failed"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="10"/><line x1="15" y1="9" x2="9" y2="15"/><line x1="9" y1="9" x2="15" y2="15"/></svg></div>
+          <div class="kpi-body">
+            <div class="kpi-value">{{ dashboard.failedBuilds }}</div>
+            <div class="kpi-label">Failed</div>
+          </div>
+        </div>
+        <div class="kpi-card yellow">
+          <div class="kpi-icon running"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/></svg></div>
+          <div class="kpi-body">
+            <div class="kpi-value">{{ dashboard.runningBuilds }}</div>
+            <div class="kpi-label">Running</div>
+          </div>
+        </div>
+        <div class="kpi-card purple">
+          <div class="kpi-icon rate"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg></div>
+          <div class="kpi-body">
+            <div class="kpi-value">{{ dashboard.successRate }}%</div>
+            <div class="kpi-label">Success Rate</div>
+          </div>
+        </div>
+        <div class="kpi-card blue">
+          <div class="kpi-icon avg"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg></div>
+          <div class="kpi-body">
+            <div class="kpi-value">{{ formatDuration(dashboard.avgBuildSeconds) }}</div>
+            <div class="kpi-label">Avg Build Time</div>
+          </div>
+        </div>
+        <div class="kpi-card green">
+          <div class="kpi-icon deploy"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/></svg></div>
+          <div class="kpi-body">
+            <div class="kpi-value">{{ dashboard.totalDeployments }}</div>
+            <div class="kpi-label">Deployments</div>
+          </div>
+        </div>
+        <div class="kpi-card purple">
+          <div class="kpi-icon release"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg></div>
+          <div class="kpi-body">
+            <div class="kpi-value">{{ dashboard.totalReleases }}</div>
+            <div class="kpi-label">Releases</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Build History Chart -->
+      <div class="chart-section">
+        <div class="section-header">
+          <h3>Build History — Last 14 Days</h3>
+        </div>
+        <div class="bar-chart-wrap">
+          <div class="bar-group" *ngFor="let h of dashboard.buildHistory">
+            <div class="bar-stack">
+              <div class="bar-seg failed"  [style.height.%]="barHeight(h.failed)"  [title]="h.failed + ' failed'"></div>
+              <div class="bar-seg success" [style.height.%]="barHeight(h.success)" [title]="h.success + ' success'"></div>
+            </div>
+            <div class="bar-date">{{ h.date | slice:5 }}</div>
+          </div>
+        </div>
+        <div class="chart-legend">
+          <span class="legend-dot success"></span> Success
+          <span class="legend-dot failed" style="margin-left:16px"></span> Failed
+        </div>
+      </div>
+
+      <!-- Pipeline Status Table -->
+      <div class="table-card">
+        <div class="table-card-header">
+          <h3>Pipeline Status</h3>
+          <a routerLink="/cicd/pipelines" class="view-all-link">View all →</a>
+        </div>
+        <div class="empty-state" *ngIf="dashboard.pipelines.length === 0">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M12 2L2 7l10 5 10-5-10-5z"/></svg>
+          <p>No pipelines yet.</p>
+        </div>
+        <table *ngIf="dashboard.pipelines.length > 0">
+          <thead>
+            <tr>
+              <th>Pipeline</th>
+              <th>Branch</th>
+              <th>Latest Build</th>
+              <th>Status</th>
+              <th>Triggered By</th>
+              <th>Duration</th>
+              <th>Started</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr *ngFor="let p of dashboard.pipelines">
+              <td><a [routerLink]="['/cicd/pipelines']">{{ p.name }}</a></td>
+              <td><code class="branch-tag">{{ p.branch }}</code></td>
+              <td><span *ngIf="p.latestBuildNumber" class="build-num">#{{ p.latestBuildNumber }}</span><span *ngIf="!p.latestBuildNumber" class="text-lo">—</span></td>
+              <td><span class="status-badge" [class]="statusClass(p.status)">{{ p.status }}</span></td>
+              <td>{{ p.latestTriggeredBy || '—' }}</td>
+              <td>{{ formatDuration(p.latestDurationSeconds) }}</td>
+              <td class="date-cell">{{ p.latestStartedAt | date:'short' }}</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+    </ng-container>
+  </main>
+</div>

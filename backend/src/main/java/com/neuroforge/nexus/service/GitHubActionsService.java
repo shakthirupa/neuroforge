@@ -1,0 +1,207 @@
+package com.neuroforge.nexus.service;
+
+import com.fasterxml.jackson.databind.JsonNode;
+import com.fasterxml.jackson.databind.ObjectMapper;
+import com.neuroforge.nexus.entity.PipelineStatus;
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.stereotype.Service;
+
+import java.net.URI;
+import java.net.http.HttpClient;
+import java.net.http.HttpRequest;
+import java.net.http.HttpResponse;
+import java.time.Duration;
+import java.util.Map;
+
+@Service
+public class GitHubActionsService {
+
+    @Value("${github.token:}")
+    private String token;
+
+    private final HttpClient http = HttpClient.newBuilder()
+        .connectTimeout(Duration.ofSeconds(10))
+        .build();
+    private final ObjectMapper mapper = new ObjectMapper();
+
+    private static final String BASE = "https://api.github.com";
+
+    /**
+     * Dispatches a workflow_dispatch event.
+     * Returns the run_id of the triggered run (fetched by polling latest runs).
+     */
+    public long dispatchWorkflow(String owner, String repo, String workflowId, String branch, String triggeredBy) {
+        try {
+            String url = BASE + "/repos/" + owner + "/" + repo + "/actions/workflows/" + workflowId + "/dispatches";
+            String body = mapper.writeValueAsString(Map.of(
+                "ref", branch
+            ));
+            HttpRequest req = buildRequest("POST", url, body);
+            HttpResponse<String> res = http.send(req, HttpResponse.BodyHandlers.ofString());
+            if (res.statusCode() != 204) {
+                throw new RuntimeException("GitHub dispatch failed: " + res.statusCode() + " " + res.body());
+            }
+            // GitHub doesn't return run_id on dispatch — poll for the latest run
+            Thread.sleep(5000); // wait for GitHub to register the run
+            return fetchLatestRunId(owner, repo, workflowId, branch);
+        } catch (RuntimeException e) {
+            throw e;
+        } catch (Exception e) {
+            throw new RuntimeException("GitHub dispatch error: " + e.getMessage(), e);
+        }
+    }
+
+    /**
+     * Fetches the latest run_id for a workflow on a branch.
+     */
+    public long fetchLatestRunId(String owner, String repo, String workflowId, String branch) {
+        try {
+            String url = BASE + "/repos/" + owner + "/" + repo + "/actions/workflows/" + workflowId
+                + "/runs?branch=" + branch + "&per_page=1";
+            HttpRequest req = buildRequest("GET", url, null);
+            HttpResponse<String> res = http.send(req, HttpResponse.BodyHandlers.ofString());
+            JsonNode root = mapper.readTree(res.body());
+            JsonNode runs = root.get("workflow_runs");
+            if (runs == null || runs.isEmpty()) throw new RuntimeException("No runs found for workflow");
+            return runs.get(0).get("id").asLong();
+        } catch (RuntimeException e) {
+            throw e;
+        } catch (Exception e) {
+            throw new RuntimeException("GitHub fetch runs error: " + e.getMessage(), e);
+        }
+    }
+
+    /**
+     * Fetches current status of a run. Returns a RunStatus record.
+     */
+    public RunStatus fetchRunStatus(String owner, String repo, long runId) {
+        try {
+            String url = BASE + "/repos/" + owner + "/" + repo + "/actions/runs/" + runId;
+            HttpRequest req = buildRequest("GET", url, null);
+            HttpResponse<String> res = http.send(req, HttpResponse.BodyHandlers.ofString());
+            JsonNode node = mapper.readTree(res.body());
+
+            String status = node.path("status").asText();       // queued, in_progress, completed
+            String conclusion = node.path("conclusion").asText(); // success, failure, cancelled, null
+            String htmlUrl = node.path("html_url").asText();
+            String headSha = node.path("head_sha").asText();
+            String headMessage = node.path("head_commit").path("message").asText();
+            String createdAt = node.path("created_at").asText();
+            String updatedAt = node.path("updated_at").asText();
+
+            PipelineStatus pipelineStatus = mapStatus(status, conclusion);
+            return new RunStatus(pipelineStatus, htmlUrl, headSha, headMessage, createdAt, updatedAt);
+        } catch (RuntimeException e) {
+            throw e;
+        } catch (Exception e) {
+            throw new RuntimeException("GitHub fetch run status error: " + e.getMessage(), e);
+        }
+    }
+
+    /**
+     * Cancels a running workflow run.
+     */
+    public void cancelRun(String owner, String repo, long runId) {
+        try {
+            String url = BASE + "/repos/" + owner + "/" + repo + "/actions/runs/" + runId + "/cancel";
+            HttpRequest req = buildRequest("POST", url, "");
+            http.send(req, HttpResponse.BodyHandlers.ofString());
+        } catch (Exception e) {
+            throw new RuntimeException("GitHub cancel run error: " + e.getMessage(), e);
+        }
+    }
+
+    /**
+     * Fetches jobs (steps) for a run — used for live log lines.
+     */
+    public String fetchRunLogs(String owner, String repo, long runId) {
+        try {
+            // Fetch jobs for this run
+            String jobsUrl = BASE + "/repos/" + owner + "/" + repo + "/actions/runs/" + runId + "/jobs";
+            HttpRequest req = buildRequest("GET", jobsUrl, null);
+            HttpResponse<String> res = http.send(req, HttpResponse.BodyHandlers.ofString());
+            JsonNode root = mapper.readTree(res.body());
+            JsonNode jobs = root.path("jobs");
+
+            StringBuilder sb = new StringBuilder();
+            sb.append("=== GitHub Actions Run #").append(runId).append(" ===\n\n");
+
+            for (JsonNode job : jobs) {
+                String jobName   = job.path("name").asText();
+                String jobStatus = job.path("status").asText();
+                String jobConc   = job.path("conclusion").asText("in_progress");
+                sb.append("\u25b6 Job: ").append(jobName)
+                  .append(" [").append(jobStatus).append("/").append(jobConc).append("]\n");
+
+                for (JsonNode step : job.path("steps")) {
+                    String stepName   = step.path("name").asText();
+                    String stepStatus = step.path("status").asText();
+                    String stepConc   = step.path("conclusion").asText("");
+                    String started    = step.path("started_at").asText("");
+                    String completed  = step.path("completed_at").asText("");
+
+                    String icon = switch (stepConc) {
+                        case "success"   -> "\u2714";
+                        case "failure"   -> "\u2718";
+                        case "skipped"   -> "\u25e6";
+                        case "cancelled" -> "\u2298";
+                        default -> stepStatus.equals("in_progress") ? "\u27f3" : "\u25cb";
+                    };
+                    sb.append("  ").append(icon).append(" ").append(stepName);
+                    if (!started.isBlank())   sb.append("  started: ").append(started);
+                    if (!completed.isBlank()) sb.append("  completed: ").append(completed);
+                    sb.append("\n");
+                }
+                sb.append("\n");
+            }
+
+            if (jobs.isEmpty()) {
+                sb.append("Run is queued — no jobs started yet. Refresh in a few seconds.\n");
+            }
+            return sb.toString();
+        } catch (Exception e) {
+            throw new RuntimeException("GitHub fetch logs error: " + e.getMessage(), e);
+        }
+    }
+
+    private PipelineStatus mapStatus(String status, String conclusion) {
+        return switch (status) {
+            case "queued" -> PipelineStatus.PENDING;
+            case "in_progress" -> PipelineStatus.RUNNING;
+            case "completed" -> switch (conclusion) {
+                case "success" -> PipelineStatus.SUCCESS;
+                case "cancelled" -> PipelineStatus.CANCELLED;
+                default -> PipelineStatus.FAILED;
+            };
+            default -> PipelineStatus.PENDING;
+        };
+    }
+
+    private HttpRequest buildRequest(String method, String url, String body) {
+        HttpRequest.Builder builder = HttpRequest.newBuilder()
+            .uri(URI.create(url))
+            .header("Accept", "application/vnd.github+json")
+            .header("X-GitHub-Api-Version", "2022-11-28")
+            .header("Content-Type", "application/json");
+
+        if (token != null && !token.isBlank()) {
+            builder.header("Authorization", "Bearer " + token);
+        }
+
+        if (body == null) {
+            builder.GET();
+        } else {
+            builder.method(method, HttpRequest.BodyPublishers.ofString(body));
+        }
+        return builder.build();
+    }
+
+    public record RunStatus(
+        PipelineStatus status,
+        String htmlUrl,
+        String headSha,
+        String headMessage,
+        String createdAt,
+        String updatedAt
+    ) {}
+}

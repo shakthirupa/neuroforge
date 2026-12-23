@@ -1,0 +1,95 @@
+<div class="layout">
+  <app-sidebar></app-sidebar>
+  <main class="main-content">
+
+    <div class="page-header">
+      <div>
+        <h2>Teams</h2>
+        <p class="page-sub">Organize and manage your project teams</p>
+      </div>
+      <button *ngIf="canManage" class="create-btn" (click)="openCreate()">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+        New Team
+      </button>
+    </div>
+
+    <!-- Modal -->
+    <div class="modal-overlay" *ngIf="showForm" (click)="showForm=false">
+      <div class="modal-card" (click)="$event.stopPropagation()">
+        <div class="modal-header">
+          <h3>{{ editingTeam ? 'Edit Team' : 'Create Team' }}</h3>
+          <button class="modal-close" (click)="showForm=false">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+          </button>
+        </div>
+        <form [formGroup]="form" (ngSubmit)="submit()">
+          <div class="field">
+            <label>Team Name *</label>
+            <input formControlName="name" placeholder="e.g. Backend Squad" />
+            <span class="error" *ngIf="form.get('name')?.invalid && form.get('name')?.touched">Required</span>
+          </div>
+          <div class="field">
+            <label>Description</label>
+            <textarea formControlName="description" rows="2" placeholder="What does this team work on?"></textarea>
+          </div>
+          <div class="form-row">
+            <div class="field">
+              <label>Project</label>
+              <select formControlName="projectId">
+                <option value="">— None —</option>
+                <option *ngFor="let p of projects" [value]="p.id">{{ p.name }}</option>
+              </select>
+            </div>
+            <div class="field">
+              <label>Team Lead</label>
+              <select formControlName="leadId">
+                <option value="">— None —</option>
+                <option *ngFor="let u of users" [value]="u.id">{{ u.fullName }}</option>
+              </select>
+            </div>
+          </div>
+          <div class="form-actions">
+            <button type="button" class="back-btn" (click)="showForm=false">Cancel</button>
+            <button type="submit" class="create-btn" [disabled]="form.invalid">Save Team</button>
+          </div>
+        </form>
+      </div>
+    </div>
+
+    <div *ngIf="loading" class="loading">Loading teams...</div>
+
+    <div class="empty-state" *ngIf="!loading && teams.length === 0">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+      <p>No teams yet. Create your first team.</p>
+    </div>
+
+    <div class="cards-grid" *ngIf="!loading && teams.length > 0">
+      <div class="team-card" *ngFor="let team of teams">
+        <div class="team-card-header">
+          <div class="team-avatar">{{ team.name.charAt(0) }}</div>
+          <div>
+            <div class="team-name">{{ team.name }}</div>
+            <div class="team-project">{{ team.project?.name || 'No project assigned' }}</div>
+          </div>
+        </div>
+        <div class="team-meta">
+          <span class="meta-item">
+            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/></svg>
+            {{ team.memberCount }} members
+          </span>
+          <span class="meta-item" *ngIf="team.lead">
+            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="8" r="4"/><path d="M4 20c0-4 3.6-7 8-7s8 3 8 7"/></svg>
+            {{ team.lead.fullName }}
+          </span>
+        </div>
+        <p class="team-desc">{{ team.description || 'No description provided.' }}</p>
+        <div class="card-actions">
+          <button class="action-btn" (click)="viewDetail(team.id)">View</button>
+          <button class="action-btn" *ngIf="canManage" (click)="openEdit(team)">Edit</button>
+          <button class="action-btn danger" *ngIf="canManage" (click)="delete(team)">Delete</button>
+        </div>
+      </div>
+    </div>
+
+  </main>
+</div>

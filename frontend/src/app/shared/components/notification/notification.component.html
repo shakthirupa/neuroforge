@@ -1,0 +1,5 @@
+<div class="notifications">
+  <div *ngFor="let n of notifications" class="notification" [ngClass]="n.type">
+    <span>{{ n.message }}</span>
+  </div>
+</div>

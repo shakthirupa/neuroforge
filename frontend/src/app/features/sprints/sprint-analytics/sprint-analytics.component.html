@@ -1,0 +1,129 @@
+<div class="layout">
+  <app-sidebar></app-sidebar>
+  <main class="main-content">
+
+    <div *ngIf="loading" class="loading">Loading analytics...</div>
+    <div *ngIf="error" class="error-msg">{{ error }}</div>
+
+    <ng-container *ngIf="!loading && analytics && sprint">
+
+      <div class="page-header">
+        <div>
+          <h2>Sprint Analytics</h2>
+          <p class="page-sub">{{ sprint.name }} &mdash; {{ analytics.projectName }}</p>
+        </div>
+        <div class="header-actions">
+          <span class="status-badge" [class]="statusClass(sprint.status)">{{ sprint.status }}</span>
+          <a [routerLink]="['/sprints', sprint.id]" class="back-btn">← Back to Sprint</a>
+        </div>
+      </div>
+
+      <!-- Stat Cards -->
+      <div class="stat-grid">
+        <div class="stat-card committed">
+          <div class="stat-label">Committed Points</div>
+          <div class="stat-value">{{ analytics.committedPoints }}</div>
+          <div class="stat-sub">Total story points in sprint</div>
+        </div>
+        <div class="stat-card completed">
+          <div class="stat-label">Completed Points</div>
+          <div class="stat-value">{{ analytics.completedPoints }}</div>
+          <div class="stat-sub">Points in DONE tasks</div>
+        </div>
+        <div class="stat-card remaining">
+          <div class="stat-label">Remaining Points</div>
+          <div class="stat-value">{{ analytics.remainingPoints }}</div>
+          <div class="stat-sub">Points still to complete</div>
+        </div>
+        <div class="stat-card velocity">
+          <div class="stat-label">Completion</div>
+          <div class="stat-value">{{ analytics.completionPercentage }}%</div>
+          <div class="stat-sub">{{ analytics.completedTasks }}/{{ analytics.totalTasks }} tasks done</div>
+        </div>
+      </div>
+
+      <!-- Task Breakdown -->
+      <div class="breakdown-row">
+        <div class="breakdown-card">
+          <h3>Task Breakdown</h3>
+          <div class="breakdown-items">
+            <div class="breakdown-item">
+              <span class="bi-label">Total Tasks</span>
+              <span class="bi-value">{{ analytics.totalTasks }}</span>
+            </div>
+            <div class="breakdown-item">
+              <span class="bi-label">Completed</span>
+              <span class="bi-value done">{{ analytics.completedTasks }}</span>
+            </div>
+            <div class="breakdown-item">
+              <span class="bi-label">In Progress</span>
+              <span class="bi-value inprogress">{{ analytics.inProgressTasks }}</span>
+            </div>
+            <div class="breakdown-item">
+              <span class="bi-label">Blocked</span>
+              <span class="bi-value blocked">{{ analytics.blockedTasks }}</span>
+            </div>
+          </div>
+          <!-- Progress bar -->
+          <div class="progress-section">
+            <div class="progress-label">Sprint Progress: {{ analytics.completionPercentage }}%</div>
+            <div class="progress-track">
+              <div class="progress-fill" [style.width.%]="analytics.completionPercentage"></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Velocity summary for project -->
+        <div class="breakdown-card" *ngIf="velocity">
+          <h3>Project Velocity</h3>
+          <div class="breakdown-items">
+            <div class="breakdown-item">
+              <span class="bi-label">Avg Completed SP</span>
+              <span class="bi-value">{{ velocity.averageVelocity | number:'1.1-1' }}</span>
+            </div>
+            <div class="breakdown-item">
+              <span class="bi-label">Total Sprints</span>
+              <span class="bi-value">{{ velocity.sprints.length }}</span>
+            </div>
+          </div>
+          <div class="velocity-list">
+            <div class="velocity-row" *ngFor="let s of velocity.sprints">
+              <span class="vr-name" [class.current]="s.sprintId === sprint.id">{{ s.sprintName }}</span>
+              <div class="vr-bar-wrap">
+                <div class="vr-bar committed" [style.width.%]="s.committedPoints > 0 ? 100 : 0" [title]="s.committedPoints + ' committed'"></div>
+                <div class="vr-bar completed" [style.width.%]="s.committedPoints > 0 ? (s.completedPoints / s.committedPoints * 100) : 0" [title]="s.completedPoints + ' completed'"></div>
+              </div>
+              <span class="vr-pct">{{ s.completionPercentage }}%</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Burndown Chart -->
+      <div class="chart-card" *ngIf="burndown && burndown.points.length > 0">
+        <div class="chart-header">
+          <h3>Burndown Chart</h3>
+          <span class="chart-sub">Total: {{ burndown.totalPoints }} story points</span>
+        </div>
+        <div class="chart-container">
+          <canvas #burndownCanvas></canvas>
+        </div>
+      </div>
+      <div class="chart-card empty-chart" *ngIf="!burndown || burndown.points.length === 0">
+        <p>Burndown chart unavailable — sprint needs start and end dates with story points assigned to tasks.</p>
+      </div>
+
+      <!-- Velocity Chart -->
+      <div class="chart-card" *ngIf="velocity && velocity.sprints.length > 0">
+        <div class="chart-header">
+          <h3>Velocity Chart — {{ velocity.projectName }}</h3>
+          <span class="chart-sub">Committed vs Completed story points per sprint</span>
+        </div>
+        <div class="chart-container">
+          <canvas #velocityCanvas></canvas>
+        </div>
+      </div>
+
+    </ng-container>
+  </main>
+</div>

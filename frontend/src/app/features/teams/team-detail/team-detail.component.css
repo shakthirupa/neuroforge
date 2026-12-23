@@ -1,0 +1,21 @@
+.sub { font-size: 13px; color: var(--text-lo); display: block; margin-top: 4px; }
+
+.detail-grid { display: grid; grid-template-columns: 300px 1fr; gap: 20px; }
+
+.info-card, .members-card {
+  background: var(--bg-card); border: 1px solid var(--border);
+  border-radius: var(--radius-md); padding: 24px;
+}
+.info-card h3, .members-card h3 { color: var(--text-hi); font-size: 15px; font-weight: 600; margin-bottom: 16px; }
+
+.info-row { display: flex; justify-content: space-between; padding: 8px 0; border-bottom: 1px solid rgba(43,37,70,0.5); font-size: 13px; }
+.info-row span:first-child { color: var(--text-lo); }
+.info-row span:last-child { color: var(--text-hi); }
+
+.desc { color: var(--text-lo); font-size: 13px; margin-top: 14px; line-height: 1.5; }
+
+.section-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px; flex-wrap: wrap; gap: 10px; }
+
+.add-member { display: flex; gap: 8px; align-items: center; }
+.add-member select { background: var(--bg-input); border: 1px solid var(--border); border-radius: var(--radius-sm); color: var(--text-hi); padding: 7px 10px; font-size: 13px; transition: border-color 0.2s; }
+.add-member select:focus { outline: none; border-color: var(--violet); }

@@ -1,0 +1,105 @@
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap');
+
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+/* ── Dark theme (default) ── */
+:root, [data-theme="dark"] {
+  --bg:          #07060f;
+  --bg-sidebar:  #0a0918;
+  --bg-card:     #0f0d1f;
+  --bg-card-2:   #141228;
+  --bg-input:    #0c0b1a;
+  --bg-hover:    #181530;
+  --border:      #1e1b35;
+  --border-hi:   #2e2a50;
+  --border-focus:#8B5CF6;
+
+  --violet:      #8B5CF6;
+  --violet-dim:  rgba(139,92,246,0.12);
+  --violet-glow: rgba(139,92,246,0.28);
+  --cyan:        #22D3EE;
+  --cyan-dim:    rgba(34,211,238,0.10);
+  --cyan-glow:   rgba(34,211,238,0.22);
+  --purple:      #A78BFA;
+  --success:     #10B981;
+  --success-dim: rgba(16,185,129,0.12);
+  --warn:        #F59E0B;
+  --warn-dim:    rgba(245,158,11,0.12);
+  --danger:      #EF4444;
+  --danger-dim:  rgba(239,68,68,0.12);
+
+  --text-hi:     #F0ECFF;
+  --text-mid:    #9B96B8;
+  --text-lo:     #4E4A6A;
+
+  --shadow-sm:   0 1px 3px rgba(0,0,0,0.4);
+  --shadow-md:   0 4px 16px rgba(0,0,0,0.5);
+  --shadow-lg:   0 12px 40px rgba(0,0,0,0.6);
+  --shadow-card: 0 2px 8px rgba(0,0,0,0.35);
+
+  --radius-sm:   8px;
+  --radius-md:   12px;
+  --radius-lg:   16px;
+  --radius-xl:   20px;
+}
+
+/* ── Light theme ── */
+[data-theme="light"] {
+  --bg:          #F5F4FA;
+  --bg-sidebar:  #FFFFFF;
+  --bg-card:     #FFFFFF;
+  --bg-card-2:   #F8F7FE;
+  --bg-input:    #F1F0F9;
+  --bg-hover:    #EDE9FF;
+  --border:      #E2DFF5;
+  --border-hi:   #C9C4E8;
+  --border-focus:#8B5CF6;
+
+  --violet:      #7C3AED;
+  --violet-dim:  rgba(124,58,237,0.10);
+  --violet-glow: rgba(124,58,237,0.22);
+  --cyan:        #0891B2;
+  --cyan-dim:    rgba(8,145,178,0.10);
+  --cyan-glow:   rgba(8,145,178,0.18);
+  --purple:      #7C3AED;
+  --success:     #059669;
+  --success-dim: rgba(5,150,105,0.10);
+  --warn:        #D97706;
+  --warn-dim:    rgba(217,119,6,0.10);
+  --danger:      #DC2626;
+  --danger-dim:  rgba(220,38,38,0.10);
+
+  --text-hi:     #1A1730;
+  --text-mid:    #4B4870;
+  --text-lo:     #8E8AAE;
+
+  --shadow-sm:   0 1px 3px rgba(0,0,0,0.08);
+  --shadow-md:   0 4px 16px rgba(0,0,0,0.10);
+  --shadow-lg:   0 12px 40px rgba(0,0,0,0.14);
+  --shadow-card: 0 1px 4px rgba(0,0,0,0.07), 0 0 0 1px var(--border);
+}
+
+/* ── Global transition for theme switch ── */
+html { transition: background-color 0.25s ease, color 0.25s ease; }
+*, *::before, *::after { transition: background-color 0.25s ease, border-color 0.25s ease, color 0.25s ease, box-shadow 0.25s ease; }
+/* Exclude transitions that shouldn't animate */
+.spinner, [class*="animation"], [class*="animate"] { transition: none !important; }
+
+html, body {
+  height: 100%;
+  font-family: 'Inter', system-ui, sans-serif;
+  background: var(--bg);
+  color: var(--text-hi);
+  -webkit-font-smoothing: antialiased;
+  scrollbar-width: thin;
+  scrollbar-color: var(--border-hi) transparent;
+}
+
+::-webkit-scrollbar { width: 5px; height: 5px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { background: var(--border-hi); border-radius: 10px; }
+
+a { color: var(--violet); text-decoration: none; }
+a:hover { text-decoration: underline; }
+button { font-family: inherit; }
+input, select, textarea { font-family: inherit; }

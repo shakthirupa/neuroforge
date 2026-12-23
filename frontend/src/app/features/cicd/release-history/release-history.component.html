@@ -1,0 +1,64 @@
+<div class="layout">
+  <app-sidebar></app-sidebar>
+  <main class="main-content">
+
+    <div class="page-header">
+      <div>
+        <h2>Release History</h2>
+        <p class="page-sub">All versioned releases across pipelines — restore any previous version</p>
+      </div>
+      <a routerLink="/cicd/pipelines" class="back-btn">← Pipelines</a>
+    </div>
+
+    <div class="filters">
+      <input class="search-input" [(ngModel)]="search" placeholder="Search by pipeline, version or release name…"/>
+    </div>
+
+    <div *ngIf="loading" class="loading"><div class="spinner"></div> Loading releases...</div>
+
+    <div class="table-card" *ngIf="!loading">
+      <div class="empty-state" *ngIf="filtered.length === 0">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>
+        <p>No releases found.</p>
+      </div>
+      <table *ngIf="filtered.length > 0">
+        <thead>
+          <tr>
+            <th>Pipeline</th>
+            <th>Version</th>
+            <th>Release Name</th>
+            <th>Status</th>
+            <th>Released By</th>
+            <th>Released At</th>
+            <th>Rollback Target</th>
+            <th></th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr *ngFor="let r of filtered">
+            <td><span class="pipeline-name">{{ r.pipelineName }}</span></td>
+            <td><code class="version-code">{{ r.version }}</code></td>
+            <td>{{ r.releaseName || '—' }}</td>
+            <td><span class="status-badge" [class]="statusClass(r.status)">{{ r.status }}</span></td>
+            <td>{{ r.releasedBy }}</td>
+            <td class="date-cell">{{ r.releasedAt | date:'medium' }}</td>
+            <td>
+              <span *ngIf="r.rollbackTarget" class="rollback-badge">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="11" height="11"><polyline points="1 4 1 10 7 10"/><path d="M3.51 15a9 9 0 1 0 .49-4.5"/></svg>
+                Yes
+              </span>
+              <span *ngIf="!r.rollbackTarget" class="text-lo">—</span>
+            </td>
+            <td>
+              <button *ngIf="canRollback && r.rollbackTarget" class="rollback-btn" (click)="rollbackTo(r)">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="12" height="12"><polyline points="1 4 1 10 7 10"/><path d="M3.51 15a9 9 0 1 0 .49-4.5"/></svg>
+                Restore
+              </button>
+            </td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+  </main>
+</div>
