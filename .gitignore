@@ -6,6 +6,7 @@ frontend/dist/
 # Environment / secrets
 *.properties.local
 application-local.properties
+backend/src/main/resources/application-local.properties
 
 # IDE
 .idea/

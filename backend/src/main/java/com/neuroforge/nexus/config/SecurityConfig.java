@@ -46,6 +46,7 @@ public class SecurityConfig {
                 .requestMatchers("/api/teams/**").authenticated()
                 .requestMatchers("/api/sprints/**").authenticated()
                 .requestMatchers("/api/tasks/**").authenticated()
+                .requestMatchers("/api/cicd/webhook").permitAll()
                 .requestMatchers("/api/cicd/**").authenticated()
                 .anyRequest().authenticated()
             )

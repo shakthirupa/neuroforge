@@ -221,6 +221,31 @@ public class PipelineService {
             .stream().map(this::toRunSummary).toList();
     }
 
+    @Transactional
+    public void processWebhook(long ghRunId, String status, String commitSha, String commitMessage) {
+        runRepo.findByGhRunId(ghRunId).ifPresent(run -> {
+            PipelineStatus ps = switch (status.toLowerCase()) {
+                case "success"   -> PipelineStatus.SUCCESS;
+                case "failure"   -> PipelineStatus.FAILED;
+                case "cancelled" -> PipelineStatus.CANCELLED;
+                default          -> PipelineStatus.RUNNING;
+            };
+            run.setStatus(ps);
+            if (commitSha != null)     run.setCommitSha(commitSha);
+            if (commitMessage != null) run.setCommitMessage(commitMessage);
+            if (ps != PipelineStatus.RUNNING && ps != PipelineStatus.PENDING) {
+                run.setFinishedAt(LocalDateTime.now());
+                if (run.getStartedAt() != null) {
+                    long secs = java.time.Duration.between(run.getStartedAt(), run.getFinishedAt()).getSeconds();
+                    run.setDurationSeconds((int) secs);
+                }
+                run.getPipeline().setStatus(ps);
+                pipelineRepo.save(run.getPipeline());
+            }
+            runRepo.save(run);
+        });
+    }
+
     // ── Mappers ──────────────────────────────────────────────────────────────
 
     private PipelineDto.PipelineSummary toSummary(Pipeline p) {

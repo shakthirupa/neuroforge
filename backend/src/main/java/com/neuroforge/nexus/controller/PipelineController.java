@@ -101,6 +101,14 @@ public class PipelineController {
             .toList();
     }
 
+    @PostMapping("/webhook")
+    public ResponseEntity<Void> webhook(@RequestBody WebhookPayload payload) {
+        service.processWebhook(payload.ghRunId(), payload.status(), payload.commitSha(), payload.commitMessage());
+        return ResponseEntity.ok().build();
+    }
+
+    record WebhookPayload(long ghRunId, String status, String commitSha, String commitMessage) {}
+
     @GetMapping(value = "/runs/{runId}/console", produces = MediaType.TEXT_PLAIN_VALUE)
     @PreAuthorize("isAuthenticated()")
     public ResponseEntity<String> getConsole(@PathVariable UUID runId) {
