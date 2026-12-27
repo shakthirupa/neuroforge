@@ -51,6 +51,7 @@
             <article class="slot"><h3>OS Physical Memory ({{ r.osMemoryPercent }}%)</h3><progress class="blue-bar" [value]="r.osMemoryPercent" max="100"></progress>
               <div class="meta"><span>Total: {{ r.osTotalMb }} MB</span><span>Free: {{ r.osFreeMb }} MB</span></div></article>
           </div>
+          <app-metrics-history></app-metrics-history>
           <div class="panel"><h3>Raw Resource Telemetry Snapshot</h3><div class="table-wrap"><table>
             <thead><tr><th>Metric</th><th>Value</th><th>Notes</th></tr></thead><tbody>
             <tr *ngFor="let t of r.telemetry"><td><code>{{ t.metric }}</code></td><td>{{ t.value }}</td><td>{{ t.notes }}</td></tr>

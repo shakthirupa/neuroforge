@@ -104,6 +104,7 @@ services:
       KEYCLOAK_ISSUER: http://localhost:8180/realms/neuroforge
       KEYCLOAK_JWK_URI: http://keycloak:8180/realms/neuroforge/protocol/openid-connect/certs
       KEYCLOAK_SERVER_URL: http://keycloak:8180
+      PROMETHEUS_URL: http://prometheus:9090
       GITHUB_TOKEN: ${GITHUB_TOKEN:-}
       GITHUB_REPO: ${GITHUB_REPO:-}
       INTEGRATION_TOKEN: ${INTEGRATION_TOKEN:-}

@@ -8,6 +8,7 @@ import { DragDropModule } from '@angular/cdk/drag-drop';
 
 import { LifecycleComponent } from './features/lifecycle/lifecycle.component';
 import { OperationsComponent } from './features/operations/operations.component';
+import { MetricsHistoryComponent } from './features/operations/metrics-history.component';
 import { AppRoutingModule } from './app-routing-module';
 import { App } from './app';
 
@@ -54,6 +55,7 @@ function initAuth(authService: AuthService) {
   declarations: [
     App,
     OperationsComponent,
+    MetricsHistoryComponent,
     LifecycleComponent,
     LoginComponent,
     RegisterComponent,

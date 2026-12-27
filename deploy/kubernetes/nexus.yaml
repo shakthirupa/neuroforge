@@ -18,6 +18,7 @@ data:
   OPS_JOBS_ENABLED: 'true'
   PIPELINE_JOBS_ENABLED: 'true'
   KUBERNETES_ENABLED: 'true'
+  PROMETHEUS_URL: http://prometheus:9090
   KUBERNETES_NAMESPACE: neuroforge
   KUBERNETES_IMAGE_REPOSITORY: registry.example.internal/neuroforge-nexus
 ---
