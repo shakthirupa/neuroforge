@@ -183,7 +183,7 @@ export class PipelineListComponent implements OnInit, OnDestroy {
         this.closeModal();
         if (this.selectedPipeline?.id === p.id) this.openDetail(p);
       },
-      error: () => this.notify.error('Failed to trigger pipeline.')
+      error: (err) => this.notify.error(err?.error?.detail || 'Failed to trigger pipeline.')
     });
   }
 

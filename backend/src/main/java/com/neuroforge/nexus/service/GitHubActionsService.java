@@ -31,26 +31,41 @@ public class GitHubActionsService {
      * Returns the run_id of the triggered run (fetched by polling latest runs).
      */
     public long dispatchWorkflow(String owner, String repo, String workflowId, String branch, String triggeredBy) {
+        if (token == null || token.isBlank()) {
+            throw new org.springframework.web.server.ResponseStatusException(
+                org.springframework.http.HttpStatus.SERVICE_UNAVAILABLE,
+                "GitHub token is missing. Set GITHUB_TOKEN before starting the backend.");
+        }
         try {
             String url = BASE + "/repos/" + owner + "/" + repo + "/actions/workflows/" + workflowId + "/dispatches";
-            String body = mapper.writeValueAsString(Map.of(
-                "ref", branch
-            ));
-            HttpRequest req = buildRequest("POST", url, body);
-            HttpResponse<String> res = http.send(req, HttpResponse.BodyHandlers.ofString());
-            if (res.statusCode() != 204) {
-                throw new RuntimeException("GitHub dispatch failed: " + res.statusCode() + " " + res.body());
+            String body = mapper.writeValueAsString(Map.of("ref", branch));
+            HttpResponse<String> res = http.send(buildRequest("POST", url, body), HttpResponse.BodyHandlers.ofString());
+            if (res.statusCode() == 200) {
+                long runId = mapper.readTree(res.body()).path("workflow_run_id").asLong();
+                if (runId > 0) return runId;
+            } else if (res.statusCode() != 204) {
+                String detail = switch (res.statusCode()) {
+                    case 401 -> "GitHub rejected the token. Check that GITHUB_TOKEN is valid.";
+                    case 403 -> "GitHub denied the request. Check Actions write permission and repository access.";
+                    case 404 -> "GitHub could not find the repository or workflow, or the token cannot access it.";
+                    case 422 -> "GitHub rejected the branch or workflow dispatch settings.";
+                    default -> "GitHub could not dispatch the workflow (HTTP " + res.statusCode() + ").";
+                };
+                throw new org.springframework.web.server.ResponseStatusException(
+                    org.springframework.http.HttpStatus.BAD_GATEWAY, detail);
             }
-            // GitHub doesn't return run_id on dispatch — poll for the latest run
-            Thread.sleep(5000); // wait for GitHub to register the run
+            // Older API responses do not include the run ID.
+            Thread.sleep(5000);
             return fetchLatestRunId(owner, repo, workflowId, branch);
-        } catch (RuntimeException e) {
+        } catch (org.springframework.web.server.ResponseStatusException e) {
             throw e;
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+            throw new IllegalStateException("GitHub dispatch was interrupted.", e);
         } catch (Exception e) {
-            throw new RuntimeException("GitHub dispatch error: " + e.getMessage(), e);
+            throw new IllegalStateException("Could not communicate with GitHub Actions.", e);
         }
     }
-
     /**
      * Fetches the latest run_id for a workflow on a branch.
      */
