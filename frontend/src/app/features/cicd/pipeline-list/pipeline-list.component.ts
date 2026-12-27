@@ -9,7 +9,7 @@ import {
   PipelineDeployment, PipelineStatus, DeploymentEnvironment
 } from '../../../core/models/models';
 
-type ModalType = 'create' | 'trigger' | 'deploy' | 'rollback';
+type ModalType = 'create' | 'trigger' | 'deploy' | 'rollback' | 'release';
 
 @Component({
   selector: 'app-pipeline-list',
@@ -31,10 +31,15 @@ export class PipelineListComponent implements OnInit, OnDestroy {
   logText = '';
   logLoading = false;
   private pollSub: Subscription | null = null;
+  private refreshSub: Subscription | null = null;
 
   // Modal
   modal: { type: ModalType; pipeline?: PipelineSummary } | null = null;
   deployEnv: DeploymentEnvironment = 'DEV';
+  releaseVersion = '';
+  releaseName = '';
+  releaseNotes = '';
+  critical = false;
   deployVersion = '';
   rollbackVersion = '';
   createForm: FormGroup;
@@ -62,8 +67,32 @@ export class PipelineListComponent implements OnInit, OnDestroy {
   load(): void {
     this.loading = true;
     this.cicd.getPipelines().subscribe({
-      next: p => { this.pipelines = p; this.loading = false; },
+      next: p => {
+        this.pipelines = p;
+        this.loading = false;
+        const hasRunning = p.some(pl => pl.status === 'RUNNING' || pl.status === 'PENDING');
+        if (hasRunning && !this.refreshSub) {
+          this.refreshSub = interval(10000).subscribe(() => this.silentRefresh());
+        } else if (!hasRunning) {
+          this.refreshSub?.unsubscribe();
+          this.refreshSub = null;
+        }
+      },
       error: () => { this.loading = false; }
+    });
+  }
+
+  private silentRefresh(): void {
+    this.cicd.getPipelines().subscribe({
+      next: p => {
+        this.pipelines = p;
+        const hasRunning = p.some(pl => pl.status === 'RUNNING' || pl.status === 'PENDING');
+        if (!hasRunning) {
+          this.refreshSub?.unsubscribe();
+          this.refreshSub = null;
+          if (this.selectedPipeline) this.openDetail({ id: this.selectedPipeline.id } as any);
+        }
+      }
     });
   }
 
@@ -78,6 +107,17 @@ export class PipelineListComponent implements OnInit, OnDestroy {
   }
 
   closeDetail(): void { this.selectedPipeline = null; this.stopPolling(); }
+
+  syncRun(pipelineId: string, run: PipelineRun, event: Event): void {
+    event.stopPropagation();
+    this.cicd.syncRun(pipelineId, run.id).subscribe({
+      next: () => {
+        this.notify.success(`Build #${run.buildNumber} synced.`);
+        if (this.selectedPipeline) this.openDetail({ id: pipelineId } as any);
+      },
+      error: () => this.notify.error('Sync failed.')
+    });
+  }
 
   openLogs(run: PipelineRun, event: Event): void {
     event.stopPropagation();
@@ -94,8 +134,14 @@ export class PipelineListComponent implements OnInit, OnDestroy {
 
   private fetchLogs(run: PipelineRun): void {
     this.cicd.getConsole(run.id).subscribe({
-      next: text => { this.logText = text; this.logLoading = false; },
-      error: err => { this.logText = 'Error fetching logs: ' + err.message; this.logLoading = false; }
+      next: text => {
+        this.logText = text && text.trim() ? text : '(empty response from server)';
+        this.logLoading = false;
+      },
+      error: err => {
+        this.logText = 'HTTP ' + (err.status || '?') + ': ' + (err.error || err.message || 'Unknown error');
+        this.logLoading = false;
+      }
     });
   }
 
@@ -104,7 +150,7 @@ export class PipelineListComponent implements OnInit, OnDestroy {
     this.pollSub = null;
   }
 
-  ngOnDestroy(): void { this.stopPolling(); }
+  ngOnDestroy(): void { this.stopPolling(); this.refreshSub?.unsubscribe(); }
 
   openModal(type: ModalType, p?: PipelineSummary): void {
     this.modal = { type, pipeline: p };
@@ -138,6 +184,19 @@ export class PipelineListComponent implements OnInit, OnDestroy {
         if (this.selectedPipeline?.id === p.id) this.openDetail(p);
       },
       error: () => this.notify.error('Failed to trigger pipeline.')
+    });
+  }
+
+  confirmRelease(): void {
+    const p = this.modal?.pipeline;
+    if (!p || !this.releaseVersion.trim()) return;
+    this.cicd.createRelease(p.id, {version: this.releaseVersion.trim(), releaseName: this.releaseName.trim(),
+      notes: this.releaseNotes.trim(), critical: this.critical}).subscribe({
+      next: () => {
+        this.notify.success('Release created.'); this.releaseVersion = ''; this.releaseName = '';
+        this.releaseNotes = ''; this.critical = false; this.closeModal();
+      },
+      error: err => this.notify.error(err.error?.detail || 'Release creation failed.')
     });
   }
 

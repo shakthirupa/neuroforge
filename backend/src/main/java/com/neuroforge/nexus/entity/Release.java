@@ -42,6 +42,22 @@ public class Release {
     @Column(name = "released_at")
     private LocalDateTime releasedAt;
 
+    @Column(name = "is_critical")
+    private Boolean critical = Boolean.FALSE;
+
+    @Enumerated(EnumType.STRING)
+    @Column(name = "approval_status")
+    private ApprovalStatus approvalStatus = ApprovalStatus.NOT_REQUIRED;
+
+    @Column(name = "requested_by")
+    private String requestedBy;
+
+    @Column(name = "approved_by")
+    private String approvedBy;
+
+    @Column(name = "approved_at")
+    private LocalDateTime approvedAt;
+
     @Column(name = "created_at", nullable = false, updatable = false)
     private LocalDateTime createdAt = LocalDateTime.now();
 
@@ -65,4 +81,14 @@ public class Release {
     public LocalDateTime getReleasedAt() { return releasedAt; }
     public void setReleasedAt(LocalDateTime releasedAt) { this.releasedAt = releasedAt; }
     public LocalDateTime getCreatedAt() { return createdAt; }
+    public boolean isCritical() { return Boolean.TRUE.equals(critical); }
+    public void setCritical(boolean critical) { this.critical = critical; }
+    public ApprovalStatus getApprovalStatus() { return approvalStatus == null ? ApprovalStatus.NOT_REQUIRED : approvalStatus; }
+    public void setApprovalStatus(ApprovalStatus approvalStatus) { this.approvalStatus = approvalStatus; }
+    public String getRequestedBy() { return requestedBy; }
+    public void setRequestedBy(String requestedBy) { this.requestedBy = requestedBy; }
+    public String getApprovedBy() { return approvedBy; }
+    public void setApprovedBy(String approvedBy) { this.approvedBy = approvedBy; }
+    public LocalDateTime getApprovedAt() { return approvedAt; }
+    public void setApprovedAt(LocalDateTime approvedAt) { this.approvedAt = approvedAt; }
 }

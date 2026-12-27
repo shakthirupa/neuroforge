@@ -4,6 +4,7 @@ import { Router } from '@angular/router';
 import { environment } from '../../../environments/environment';
 import { Role } from '../models/models';
 import { firstValueFrom } from 'rxjs';
+import { OAuthService, AuthConfig } from 'angular-oauth2-oidc';
 
 const TOKEN_KEY = 'kc_access_token';
 const REFRESH_KEY = 'kc_refresh_token';
@@ -13,9 +14,30 @@ export class AuthService {
   private _user: { id: string; fullName: string; email: string; role: Role; active: boolean; createdAt: string } | null = null;
   private _refreshTimer: any;
 
-  constructor(private http: HttpClient, private router: Router) {}
+  constructor(private http: HttpClient, private router: Router, private oauth: OAuthService) {}
+  get ssoEnabled(): boolean { return environment.production; }
+  private configureSso(): void {
+    const config: AuthConfig = {
+      issuer: environment.keycloak.issuer, clientId: environment.keycloak.clientId,
+      redirectUri: window.location.origin + '/login',
+      postLogoutRedirectUri: window.location.origin + '/login',
+      responseType: 'code', scope: environment.keycloak.scope,
+      requireHttps: 'remoteOnly', showDebugInformation: false, useSilentRefresh: false
+    };
+    this.oauth.configure(config);
+  }
+  private saveSsoTokens(): void {
+    const token = this.oauth.getAccessToken();
+    if (token) localStorage.setItem(TOKEN_KEY, token);
+  }
+  async startSso(): Promise<void> {
+    this.configureSso();
+    await this.oauth.loadDiscoveryDocument();
+    this.oauth.initCodeFlow();
+  }
 
   initialize(): Promise<void> {
+    if (this.ssoEnabled) return this.initializeSso();
     if (this.accessToken && !this.isTokenExpired()) {
       return this.syncProfile().catch(() => { this.clearTokens(); });
     }
@@ -23,13 +45,27 @@ export class AuthService {
     return Promise.resolve();
   }
 
+  private async initializeSso(): Promise<void> {
+    this.configureSso();
+    try {
+      await this.oauth.loadDiscoveryDocumentAndTryLogin();
+      this.oauth.events.subscribe(e => { if (e.type === 'token_received') this.saveSsoTokens(); });
+      this.oauth.setupAutomaticSilentRefresh();
+      if (this.oauth.hasValidAccessToken()) {
+        this.saveSsoTokens();
+        await this.syncProfile();
+      } else this.clearTokens();
+    } catch { this.clearTokens(); }
+  }
+
   async login(email: string, password: string, adminPortal = false): Promise<void> {
+    if (this.ssoEnabled) throw new Error('Use single sign-on');
     const body = new URLSearchParams({
       grant_type: 'password',
       client_id: environment.keycloak.clientId,
       username: email,
       password,
-      scope: adminPortal ? 'openid profile email admin_portal' : 'openid profile email'
+      scope: 'openid profile email'
     });
     const tokenUrl = `${environment.keycloak.issuer}/protocol/openid-connect/token`;
     const res = await firstValueFrom(
@@ -77,6 +113,7 @@ export class AuthService {
   logout(): void {
     this._user = null;
     this.clearTokens();
+    if (this.ssoEnabled) { this.oauth.logOut(); return; }
     this.router.navigate(['/login']);
   }
 
@@ -90,11 +127,17 @@ export class AuthService {
 
   get accessToken(): string { return localStorage.getItem(TOKEN_KEY) ?? ''; }
 
+  private decodePayload(token: string): any {
+    const encoded = token.split('.')[1].replace(/-/g, '+').replace(/_/g, '/');
+    const bytes = Uint8Array.from(atob(encoded), c => c.charCodeAt(0));
+    return JSON.parse(new TextDecoder().decode(bytes));
+  }
+
   private isTokenExpired(): boolean {
     const token = localStorage.getItem(TOKEN_KEY);
     if (!token) return true;
     try {
-      const exp = JSON.parse(atob(token.split('.')[1]))?.exp;
+      const exp = this.decodePayload(token)?.exp;
       return !exp || Date.now() / 1000 > exp;
     } catch { return true; }
   }
@@ -103,7 +146,7 @@ export class AuthService {
     const token = this.accessToken;
     if (!token) return [];
     try {
-      const payload = JSON.parse(atob(token.split('.')[1]));
+      const payload = this.decodePayload(token);
       return (payload['roles'] ?? []) as Role[];
     } catch { return []; }
   }
@@ -130,3 +173,5 @@ export class AuthService {
     return roles.some(r => this.userRoles.includes(r));
   }
 }
+
+

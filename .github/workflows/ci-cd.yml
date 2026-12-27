@@ -1,5 +1,4 @@
 name: NeuroForge CI/CD
-
 on:
   push:
     branches: [main, develop, "release/**"]
@@ -7,76 +6,144 @@ on:
     branches: [main]
   workflow_dispatch:
 
-env:
-  JAVA_VERSION: '21'
+permissions:
+  contents: read
 
 jobs:
-  build-test-push:
-    name: Build → Test → Docker Push
+  backend:
     runs-on: ubuntu-latest
-
     steps:
-      - name: Checkout
-        uses: actions/checkout@v4
-
-      - name: Set up JDK ${{ env.JAVA_VERSION }}
-        uses: actions/setup-java@v4
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
         with:
-          java-version: ${{ env.JAVA_VERSION }}
           distribution: temurin
+          java-version: '25'
           cache: maven
-
-      - name: Build
+      - run: mvn -B verify
         working-directory: backend
-        run: mvn clean package -DskipTests -q
-
-      - name: Run Tests
-        working-directory: backend
-        run: mvn test -q
-
-      - name: Publish Test Results
-        uses: dorny/test-reporter@v1
-        if: always()
-        with:
-          name: JUnit Tests
-          path: backend/target/surefire-reports/*.xml
-          reporter: java-junit
-
-      - name: Log in to Docker Hub
+      - uses: docker/login-action@v3
         if: github.event_name == 'push'
-        uses: docker/login-action@v3
         with:
           username: ${{ secrets.DOCKERHUB_USERNAME }}
           password: ${{ secrets.DOCKERHUB_TOKEN }}
+      - uses: docker/build-push-action@v5
+        with:
+          context: .
+          push: ${{ github.event_name == 'push' }}
+          tags: ${{ secrets.DOCKERHUB_USERNAME || 'local' }}/neuroforge-nexus:${{ github.run_number }}
 
-      - name: Build & Push Docker Image
+  frontend:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - run: npm ci
+        working-directory: frontend
+      - run: npm run build
+        working-directory: frontend
+      - run: npm test -- --watch=false
+        working-directory: frontend
+
+      - name: Check production identity URL
+        if: github.event_name == 'push' && vars.ENABLE_NEXUS_CD == 'true'
+        env:
+          ISSUER: ${{ vars.KEYCLOAK_ISSUER }}
+        run: test -n "$ISSUER"
+      - uses: docker/login-action@v3
         if: github.event_name == 'push'
-        uses: docker/build-push-action@v5
         with:
-          context: .
+          username: ${{ secrets.DOCKERHUB_USERNAME }}
+          password: ${{ secrets.DOCKERHUB_TOKEN }}
+      - uses: docker/build-push-action@v5
+        if: github.event_name == 'push'
+        with:
+          context: ./frontend
+          file: ./deploy/kubernetes/Dockerfile.frontend
           push: true
-          tags: |
-            ${{ secrets.DOCKERHUB_USERNAME }}/neuroforge-nexus:${{ github.run_number }}
-            ${{ secrets.DOCKERHUB_USERNAME }}/neuroforge-nexus:latest
+          build-args: |
+            KEYCLOAK_ISSUER=${{ vars.KEYCLOAK_ISSUER || 'http://localhost:8180/realms/neuroforge' }}
+          tags: ${{ secrets.DOCKERHUB_USERNAME }}/neuroforge-nexus-ui:${{ github.run_number }}
 
-      - name: Build Docker Image (PR - no push)
-        if: github.event_name == 'pull_request'
-        uses: docker/build-push-action@v5
+  sonar:
+    if: vars.ENABLE_SONAR == 'true'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
         with:
-          context: .
-          push: false
-          tags: ${{ secrets.DOCKERHUB_USERNAME }}/neuroforge-nexus:pr-${{ github.run_number }}
-
-      - name: Notify Backend (Webhook)
-        if: always()
+          fetch-depth: 0
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '25'
+          cache: maven
+      - name: Analyze and wait for quality gate
+        working-directory: backend
+        env:
+          SONAR_HOST_URL: ${{ secrets.SONAR_HOST_URL }}
+          SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
+          SONAR_PROJECT_KEY: ${{ vars.SONAR_PROJECT_KEY }}
         run: |
-          STATUS="success"
-          if [ "${{ job.status }}" != "success" ]; then STATUS="failure"; fi
-          curl -s -X POST ${{ secrets.WEBHOOK_URL }}/api/cicd/webhook \
-            -H "Content-Type: application/json" \
-            -d "{\
-              \"ghRunId\": ${{ github.run_id }},\
-              \"status\": \"$STATUS\",\
-              \"commitSha\": \"${{ github.sha }}\",\
-              \"commitMessage\": \"${{ github.event.head_commit.message }}\"\
-            }"
+          test -n "$SONAR_HOST_URL" && test -n "$SONAR_TOKEN" && test -n "$SONAR_PROJECT_KEY"
+          mvn -B verify sonar:sonar -Dsonar.host.url="$SONAR_HOST_URL" -Dsonar.token="$SONAR_TOKEN" -Dsonar.projectKey="$SONAR_PROJECT_KEY" -Dsonar.qualitygate.wait=true
+
+  notify:
+    needs: [backend, frontend, sonar]
+    if: always() && github.event_name == 'push'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Register artifact result with Nexus
+        env:
+          WEBHOOK_URL: ${{ secrets.WEBHOOK_URL }}
+          INTEGRATION_TOKEN: ${{ secrets.INTEGRATION_TOKEN }}
+          PIPELINE_ID: ${{ secrets.NEXUS_PIPELINE_ID }}
+          BACKEND: ${{ needs.backend.result }}
+          FRONTEND: ${{ needs.frontend.result }}
+          SONAR: ${{ needs.sonar.result }}
+          ENABLE_SONAR: ${{ vars.ENABLE_SONAR }}
+          ENABLE_CD: ${{ vars.ENABLE_NEXUS_CD }}
+          VERSION: ${{ github.run_number }}
+          RUN_ID: ${{ github.run_id }}
+          BRANCH: ${{ github.ref_name }}
+          COMMIT_SHA: ${{ github.sha }}
+        run: |
+          set -euo pipefail
+          if [ -z "$WEBHOOK_URL" ] || [ -z "$INTEGRATION_TOKEN" ] || [ -z "$PIPELINE_ID" ]; then
+            if [ "$ENABLE_CD" = true ]; then echo "Nexus webhook configuration is required for CD"; exit 1; fi
+            echo "Webhook not configured; skipping."
+            exit 0
+          fi
+          STATUS=failure
+          if [ "$BACKEND" = success ] && [ "$FRONTEND" = success ] && { [ "$SONAR" = success ] || { [ "$ENABLE_SONAR" != true ] && [ "$SONAR" = skipped ]; }; }; then STATUS=success; fi
+          jq -n --arg branch "$BRANCH" --arg status "$STATUS" --arg sha "$COMMIT_SHA" --arg version "$VERSION" \
+            --argjson run "$RUN_ID" --arg pipeline "$PIPELINE_ID" \
+            '{branch:$branch,status:$status,version:$version,commitSha:$sha,ghRunId:$run,pipelineId:$pipeline}' > payload.json
+          curl --fail -sS -X POST "$WEBHOOK_URL/api/ops/integrations/github-actions" \
+            -H "Content-Type: application/json" -H "X-Integration-Token: $INTEGRATION_TOKEN" --data-binary @payload.json
+
+  deploy:
+    needs: [backend, frontend, sonar, notify]
+    if: always() && github.event_name == 'push' && github.ref == 'refs/heads/main' && vars.ENABLE_NEXUS_CD == 'true' && needs.backend.result == 'success' && needs.frontend.result == 'success' && needs.notify.result == 'success' && (needs.sonar.result == 'success' || (vars.ENABLE_SONAR != 'true' && needs.sonar.result == 'skipped'))
+    runs-on: ubuntu-latest
+    environment: production
+    env:
+      NEXUS_URL: ${{ secrets.NEXUS_API_URL }}
+      NEXUS_TOKEN: ${{ secrets.NEXUS_API_TOKEN }}
+      PIPELINE_ID: ${{ secrets.NEXUS_PIPELINE_ID }}
+      VERSION: ${{ github.run_number }}
+    steps:
+      - name: Create and deploy release
+        run: |
+          set -euo pipefail
+          test -n "$NEXUS_URL" && test -n "$NEXUS_TOKEN" && test -n "$PIPELINE_ID"
+          jq -n --arg version "$VERSION" '{version:$version,releaseName:("CI "+$version),critical:false}' > release.json
+          curl --fail -sS -H "Authorization: Bearer $NEXUS_TOKEN" -H "Content-Type: application/json" \
+            -d @release.json "$NEXUS_URL/api/cicd/pipelines/$PIPELINE_ID/releases" > created.json
+          id=$(jq -er '.id' created.json)
+          curl --fail -sS -H "Authorization: Bearer $NEXUS_TOKEN" -H "Content-Type: application/json" \
+            -d '{"environment":"PROD"}' "$NEXUS_URL/api/cicd/releases/$id/deploy"
+
+

@@ -23,6 +23,13 @@ export class LoginComponent {
     });
   }
 
+  async signInWithSso(): Promise<void> {
+    this.loading = true; this.errorMessage = '';
+    try { await this.auth.startSso(); }
+    catch { this.loading = false; this.errorMessage = 'Cannot reach the identity server. Please try again.'; }
+  }
+  get ssoEnabled(): boolean { return this.auth.ssoEnabled; }
+
   async submit(): Promise<void> {
     if (this.form.invalid) { this.form.markAllAsTouched(); return; }
     this.loading = true;
@@ -46,3 +53,4 @@ export class LoginComponent {
     }
   }
 }
+

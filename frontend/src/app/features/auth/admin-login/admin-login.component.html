@@ -35,7 +35,11 @@
         <p>Restricted to system administrators only</p>
       </div>
 
-      <form [formGroup]="form" (ngSubmit)="submit()" novalidate>
+      <div *ngIf="ssoEnabled">
+        <button type="button" class="submit-btn" (click)="signInWithSso()" [disabled]="loading">Sign in with Keycloak</button>
+        <p class="field-error" *ngIf="errorMessage">{{ errorMessage }}</p>
+      </div>
+      <form *ngIf="!ssoEnabled" [formGroup]="form" (ngSubmit)="submit()" novalidate>
 
         <div class="field">
           <label>Admin Email</label>
@@ -79,3 +83,4 @@
   </div>
 
 </div>
+

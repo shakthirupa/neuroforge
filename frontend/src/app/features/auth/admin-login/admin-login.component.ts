@@ -23,12 +23,25 @@ export class AdminLoginComponent {
     });
   }
 
+  async signInWithSso(): Promise<void> {
+    this.loading = true; this.errorMessage = '';
+    try { await this.auth.startSso(); }
+    catch { this.loading = false; this.errorMessage = 'Cannot reach the identity server. Please try again.'; }
+  }
+  get ssoEnabled(): boolean { return this.auth.ssoEnabled; }
+
   async submit(): Promise<void> {
     if (this.form.invalid) { this.form.markAllAsTouched(); return; }
     this.loading = true;
     this.errorMessage = '';
     try {
       await this.auth.login(this.form.value.email, this.form.value.password, true);
+      if (!this.auth.hasRole('ADMIN')) {
+        this.auth.logout();
+        this.loading = false;
+        this.errorMessage = 'Access denied. Admin role required.';
+        return;
+      }
       this.router.navigate(['/dashboard']);
     } catch (err: any) {
       this.loading = false;
@@ -46,3 +59,4 @@ export class AdminLoginComponent {
     }
   }
 }
+

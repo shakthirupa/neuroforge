@@ -57,7 +57,7 @@ export class CicdService {
     return this.http.get<PipelineRelease[]>(`${this.base}/releases`);
   }
 
-  createRelease(pipelineId: string, req: { version: string; releaseName?: string; notes?: string; releasedBy?: string; deploymentId?: string }): Observable<PipelineRelease> {
+  createRelease(pipelineId: string, req: { version: string; releaseName?: string; notes?: string; critical?: boolean; releasedBy?: string; deploymentId?: string }): Observable<PipelineRelease> {
     return this.http.post<PipelineRelease>(`${this.base}/pipelines/${pipelineId}/releases`, req);
   }
 
@@ -71,6 +71,10 @@ export class CicdService {
 
   rollback(id: string, targetVersion: string, deployedBy: string): Observable<PipelineDeployment> {
     return this.http.post<PipelineDeployment>(`${this.base}/pipelines/${id}/rollback`, { targetVersion, deployedBy });
+  }
+
+  syncRun(pipelineId: string, runId: string): Observable<PipelineRun> {
+    return this.http.post<PipelineRun>(`${this.base}/pipelines/${pipelineId}/runs/${runId}/sync`, {});
   }
 
   getConsole(runId: string): Observable<string> {

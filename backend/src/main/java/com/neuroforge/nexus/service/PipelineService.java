@@ -20,15 +20,28 @@ public class PipelineService {
     private final DeploymentRepository deploymentRepo;
     private final ProjectRepository projectRepo;
     private final GitHubActionsService github;
+    private final AlertService alerts;
+    private final StageSyncService stageSync;
+    private final ReleaseRepository releaseRepo;
 
     public PipelineService(PipelineRepository pipelineRepo, PipelineRunRepository runRepo,
                            DeploymentRepository deploymentRepo, ProjectRepository projectRepo,
-                           GitHubActionsService github) {
+                           GitHubActionsService github, AlertService alerts, ReleaseRepository releaseRepo, StageSyncService stageSync) {
         this.pipelineRepo = pipelineRepo;
         this.runRepo = runRepo;
         this.deploymentRepo = deploymentRepo;
         this.projectRepo = projectRepo;
-        this.github = github;
+        this.stageSync = stageSync; this.github = github; this.alerts = alerts; this.releaseRepo = releaseRepo;
+    }
+
+    @Transactional
+    public void delete(UUID id) {
+        Pipeline p = pipelineRepo.findById(id).orElseThrow(() -> new ResourceNotFoundException("Pipeline not found"));
+        if (!runRepo.findByPipelineOrderByBuildNumberDesc(p).isEmpty()
+            || !deploymentRepo.findByPipelineOrderByCreatedAtDesc(p).isEmpty()
+            || !releaseRepo.findByPipelineOrderByCreatedAtDesc(p).isEmpty())
+            throw new IllegalStateException("Pipelines with history cannot be deleted.");
+        pipelineRepo.delete(p);
     }
 
     public List<PipelineDto.PipelineSummary> listAll() {
@@ -112,6 +125,7 @@ public class PipelineService {
         PipelineRun run = runRepo.findById(runId)
             .orElseThrow(() -> new ResourceNotFoundException("Run not found"));
 
+        if (!run.getPipeline().getId().equals(pipelineId)) throw new ResourceNotFoundException("Run not found in pipeline");
         if (run.getGhRunId() == null) {
             throw new RuntimeException("Run has no GitHub run ID — cannot sync");
         }
@@ -133,6 +147,10 @@ public class PipelineService {
             }
         }
         run = runRepo.save(run);
+        stageSync.sync(run);
+        if (ghStatus.status() == PipelineStatus.FAILED) alerts.raise(AlertSeverity.CRITICAL, "pipeline:" + pipeline.getId(),
+            "Pipeline build failed", pipeline.getName() + " build #" + run.getBuildNumber());
+        if (ghStatus.status() == PipelineStatus.SUCCESS) alerts.autoResolve("pipeline:" + pipeline.getId(), "Pipeline build failed");
 
         // Update pipeline status to reflect latest run
         pipeline.setStatus(ghStatus.status());
@@ -221,6 +239,49 @@ public class PipelineService {
             .stream().map(this::toRunSummary).toList();
     }
 
+    private static String validArtifactVersion(String version) {
+        if (version == null || !version.matches("[A-Za-z0-9][A-Za-z0-9._-]{0,39}"))
+            throw new IllegalArgumentException("A valid artifact version is required");
+        return version;
+    }
+
+    @Transactional
+    public void recordJenkinsRun(UUID pipelineId, Integer number, String status, Integer duration, String version) {
+        if(pipelineId==null || number==null || number<1) return;
+        Pipeline p=pipelineRepo.findById(pipelineId).orElseThrow(()->new ResourceNotFoundException("Pipeline not found"));
+        PipelineRun r=runRepo.findByPipelineAndBuildNumber(p,number).orElseGet(PipelineRun::new);
+        if(r.getGhRunId()!=null) throw new IllegalArgumentException("Build number belongs to a GitHub run");
+        r.setPipeline(p);r.setBuildNumber(number);r.setTriggeredBy("jenkins");
+        r.setArtifactVersion(validArtifactVersion(version));
+        PipelineStatus state="success".equalsIgnoreCase(status)?PipelineStatus.SUCCESS:PipelineStatus.FAILED;
+        r.setStatus(state);r.setFinishedAt(LocalDateTime.now());r.setDurationSeconds(duration);
+        runRepo.save(r);p.setStatus(state);pipelineRepo.save(p);
+        if(state==PipelineStatus.FAILED) alerts.raise(AlertSeverity.CRITICAL,"pipeline:"+p.getId(),
+            "Pipeline build failed",p.getName()+" build #"+number);
+        else alerts.autoResolve("pipeline:"+p.getId(),"Pipeline build failed");
+    }
+
+    @Transactional
+    public void recordExternalRun(UUID pipelineId, Long ghRunId, String status, String sha, String message, String version) {
+        if(ghRunId==null || status==null) return;
+        if(pipelineId!=null && runRepo.findByGhRunId(ghRunId).isEmpty()) {
+            Pipeline p=pipelineRepo.findById(pipelineId).orElseThrow(()->new ResourceNotFoundException("Pipeline not found"));
+            PipelineRun r=new PipelineRun();r.setPipeline(p);r.setGhRunId(ghRunId);
+            r.setBuildNumber(runRepo.findMaxBuildNumber(p).orElse(0)+1);
+            r.setStatus(PipelineStatus.RUNNING);r.setTriggeredBy("ci-webhook");
+            r.setGhRunUrl("https://github.com/"+p.getGhOwner()+"/"+p.getGhRepo()+"/actions/runs/"+ghRunId);
+            runRepo.save(r);
+        }
+        if(pipelineId!=null) {
+            var r=runRepo.findByGhRunId(ghRunId).orElseThrow();
+            if(!r.getPipeline().getId().equals(pipelineId)) throw new IllegalArgumentException("Run belongs to another pipeline");
+        }
+        runRepo.findByGhRunId(ghRunId).ifPresent(r -> {
+            if (version != null && !version.isBlank()) { r.setArtifactVersion(validArtifactVersion(version)); runRepo.save(r); }
+        });
+        processWebhook(ghRunId,status,sha,message);
+    }
+
     @Transactional
     public void processWebhook(long ghRunId, String status, String commitSha, String commitMessage) {
         runRepo.findByGhRunId(ghRunId).ifPresent(run -> {
@@ -231,6 +292,9 @@ public class PipelineService {
                 default          -> PipelineStatus.RUNNING;
             };
             run.setStatus(ps);
+            if (ps == PipelineStatus.FAILED) alerts.raise(AlertSeverity.CRITICAL, "pipeline:" + run.getPipeline().getId(),
+                "Pipeline build failed", run.getPipeline().getName() + " build #" + run.getBuildNumber());
+            if (ps == PipelineStatus.SUCCESS) alerts.autoResolve("pipeline:" + run.getPipeline().getId(), "Pipeline build failed");
             if (commitSha != null)     run.setCommitSha(commitSha);
             if (commitMessage != null) run.setCommitMessage(commitMessage);
             if (ps != PipelineStatus.RUNNING && ps != PipelineStatus.PENDING) {
@@ -270,7 +334,7 @@ public class PipelineService {
             r.getId(), r.getBuildNumber(), r.getStatus(), r.getTriggeredBy(),
             r.getCommitSha(), r.getCommitMessage(), r.getDurationSeconds(),
             r.getGhRunId(), r.getGhRunUrl(),
-            r.getStartedAt(), r.getFinishedAt(), r.getCreatedAt()
+            r.getStartedAt(), r.getFinishedAt(), r.getCreatedAt(), stageSync.list(r)
         );
     }
 
@@ -281,3 +345,4 @@ public class PipelineService {
         );
     }
 }
+

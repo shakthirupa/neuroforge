@@ -1,0 +1,33 @@
+<div class="layout"><app-sidebar></app-sidebar><main class="main-content">
+<header><div><h2>Requirements &amp; testing</h2><p>Project requirements, test cases and execution history</p></div>
+<a [routerLink]="['/projects',project]">Back to project</a></header>
+<p class="error" role="alert" *ngIf="error">{{error}}</p><p role="status">{{notice}}</p>
+<div class="columns">
+<section><h3>Requirements</h3>
+<form *ngIf="manageRequirements" (ngSubmit)="saveRequirement()">
+<input name="title" [(ngModel)]="requirement.title" placeholder="Requirement title" required maxlength="200">
+<textarea name="description" [(ngModel)]="requirement.description" placeholder="Description"></textarea>
+<select name="priority" [(ngModel)]="requirement.priority"><option *ngFor="let p of ['LOW','MEDIUM','HIGH','CRITICAL']">{{p}}</option></select>
+<select name="status" [(ngModel)]="requirement.status"><option *ngFor="let s of ['DRAFT','APPROVED','IMPLEMENTED','VERIFIED']">{{s}}</option></select>
+<button>{{requirementId?'Update':'Add'}} requirement</button></form>
+<p *ngIf="!requirements.length">No requirements yet.</p>
+<article *ngFor="let r of requirements"><b>{{r.title}}</b><p>{{r.description}}</p><small>{{r.priority}} · {{r.status}}</small>
+<button *ngIf="manageRequirements" (click)="editRequirement(r)">Edit</button></article>
+</section>
+<section><h3>Test cases</h3>
+<form *ngIf="manageTests" (ngSubmit)="saveTest()">
+<input name="title" [(ngModel)]="test.title" placeholder="Test title" required maxlength="200">
+<textarea name="steps" [(ngModel)]="test.steps" placeholder="Test steps"></textarea>
+<textarea name="expected" [(ngModel)]="test.expected" placeholder="Expected result"></textarea>
+<select name="requirement" [(ngModel)]="test.requirementId"><option [ngValue]="null">No requirement</option>
+<option *ngFor="let r of requirements" [ngValue]="r.id">{{r.title}}</option></select>
+<button>{{testId?'Update':'Add'}} test case</button></form>
+<p *ngIf="!tests.length">No test cases yet.</p>
+<article *ngFor="let t of tests"><b>{{t.title}}</b><p>{{t.steps}}</p><p>Expected: {{t.expected}}</p>
+<div class="actions"><button *ngIf="manageTests" (click)="editTest(t)">Edit</button>
+<button (click)="showHistory(t.id)">History</button>
+<ng-container *ngIf="executeTests"><button *ngFor="let result of ['PASSED','FAILED','BLOCKED']" (click)="record(t.id,result)">{{result}}</button></ng-container></div></article>
+</section></div>
+<section *ngIf="selected"><h3>Execution history</h3><p *ngIf="!history.length">No executions.</p>
+<article *ngFor="let h of history"><b>{{h.result}}</b><p>{{h.notes}}</p><small>{{h.executedBy}} · {{h.executedAt | date:'medium'}}</small></article></section>
+</main></div>

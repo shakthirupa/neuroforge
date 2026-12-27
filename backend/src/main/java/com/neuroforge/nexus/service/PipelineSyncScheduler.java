@@ -14,6 +14,7 @@ import java.time.LocalDateTime;
 import java.util.List;
 
 @Component
+@org.springframework.boot.autoconfigure.condition.ConditionalOnProperty(name="app.jobs.pipeline",havingValue="true",matchIfMissing=true)
 public class PipelineSyncScheduler {
 
     private static final Logger log = LoggerFactory.getLogger(PipelineSyncScheduler.class);
@@ -21,12 +22,14 @@ public class PipelineSyncScheduler {
     private final PipelineRunRepository runRepo;
     private final PipelineRepository pipelineRepo;
     private final GitHubActionsService github;
+    private final StageSyncService stageSync;
+    private final AlertService alerts;
 
     public PipelineSyncScheduler(PipelineRunRepository runRepo, PipelineRepository pipelineRepo,
-                                  GitHubActionsService github) {
+                                  GitHubActionsService github, StageSyncService stageSync, AlertService alerts) {
         this.runRepo = runRepo;
         this.pipelineRepo = pipelineRepo;
-        this.github = github;
+        this.github = github; this.stageSync = stageSync; this.alerts = alerts;
     }
 
     @Scheduled(fixedDelay = 30000) // every 30 seconds
@@ -68,6 +71,12 @@ public class PipelineSyncScheduler {
                 }
 
                 runRepo.save(run);
+                stageSync.sync(run);
+                if (ghStatus.status() == PipelineStatus.FAILED) alerts.raise(
+                    com.neuroforge.nexus.entity.AlertSeverity.CRITICAL, "pipeline:" + pipeline.getId(),
+                    "Pipeline build failed", pipeline.getName() + " build #" + run.getBuildNumber());
+                if (ghStatus.status() == PipelineStatus.SUCCESS)
+                    alerts.autoResolve("pipeline:" + pipeline.getId(), "Pipeline build failed");
             } catch (Exception e) {
                 log.warn("Failed to sync run #{}: {}", run.getBuildNumber(), e.getMessage());
             }

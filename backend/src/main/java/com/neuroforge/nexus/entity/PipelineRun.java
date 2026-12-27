@@ -26,6 +26,9 @@ public class PipelineRun {
     @Column(name = "triggered_by")
     private String triggeredBy;
 
+    @Column(name = "artifact_version")
+    private String artifactVersion;
+
     @Column(name = "commit_sha")
     private String commitSha;
 
@@ -63,6 +66,8 @@ public class PipelineRun {
     public void setStatus(PipelineStatus status) { this.status = status; }
     public String getTriggeredBy() { return triggeredBy; }
     public void setTriggeredBy(String triggeredBy) { this.triggeredBy = triggeredBy; }
+    public String getArtifactVersion() { return artifactVersion; }
+    public void setArtifactVersion(String version) { artifactVersion = version; }
     public String getCommitSha() { return commitSha; }
     public void setCommitSha(String commitSha) { this.commitSha = commitSha; }
     public String getCommitMessage() { return commitMessage; }
@@ -81,3 +86,4 @@ public class PipelineRun {
     public void setFinishedAt(LocalDateTime finishedAt) { this.finishedAt = finishedAt; }
     public LocalDateTime getCreatedAt() { return createdAt; }
 }
+

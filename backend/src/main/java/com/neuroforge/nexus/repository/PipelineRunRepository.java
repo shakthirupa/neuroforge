@@ -11,6 +11,7 @@ import java.util.UUID;
 
 public interface PipelineRunRepository extends JpaRepository<PipelineRun, UUID> {
 
+    java.util.Optional<PipelineRun> findByPipelineAndBuildNumber(com.neuroforge.nexus.entity.Pipeline pipeline, int buildNumber);
     List<PipelineRun> findByPipelineOrderByBuildNumberDesc(Pipeline pipeline);
 
     List<PipelineRun> findTop10ByPipelineOrderByBuildNumberDesc(Pipeline pipeline);
@@ -25,4 +26,10 @@ public interface PipelineRunRepository extends JpaRepository<PipelineRun, UUID> 
     List<PipelineRun> findByStatusInAndGhRunIdNotNull(List<PipelineStatus> statuses);
 
     Optional<PipelineRun> findByGhRunId(Long ghRunId);
+
+    long countByStatus(PipelineStatus status);
+
+    boolean existsByPipelineAndStatus(Pipeline pipeline, PipelineStatus status);
+
+    List<PipelineRun> findByCreatedAtAfter(java.time.LocalDateTime since);
 }

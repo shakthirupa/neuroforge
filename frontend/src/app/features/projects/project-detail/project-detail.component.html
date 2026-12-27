@@ -11,6 +11,7 @@
           <span class="status-badge" [class]="project.status.toLowerCase()">{{ project.status }}</span>
         </div>
         <div class="header-actions">
+          <a [routerLink]="['/projects', project.id, 'lifecycle']" class="back-btn">Requirements &amp; tests</a>
           <a routerLink="/projects" class="back-btn">← Projects</a>
           <button *ngIf="canManage && !editMode" class="edit-btn" (click)="editMode = true">Edit</button>
           <button *ngIf="editMode" class="cancel-btn" (click)="editMode = false">Cancel</button>

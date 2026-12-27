@@ -46,6 +46,9 @@ public class PipelineDto {
         LocalDateTime updatedAt
     ) {}
 
+    public record StageView(UUID id, String name, int stageOrder, PipelineStatus status, Integer durationSeconds,
+                            LocalDateTime startedAt, LocalDateTime finishedAt) {}
+
     public record RunSummary(
         UUID id,
         int buildNumber,
@@ -58,7 +61,8 @@ public class PipelineDto {
         String ghRunUrl,
         LocalDateTime startedAt,
         LocalDateTime finishedAt,
-        LocalDateTime createdAt
+        LocalDateTime createdAt,
+        List<StageView> stages
     ) {}
 
     public record DeploymentSummary(

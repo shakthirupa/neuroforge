@@ -1,5 +1,7 @@
 import { NgModule } from '@angular/core';
 import { RouterModule, Routes } from '@angular/router';
+import { LifecycleComponent } from './features/lifecycle/lifecycle.component';
+import { OperationsComponent } from './features/operations/operations.component';
 import { AuthGuard } from './core/guards/auth.guard';
 
 import { LoginComponent } from './features/auth/login/login.component';
@@ -40,6 +42,7 @@ const routes: Routes = [
   { path: 'dashboard', component: DashboardComponent, canActivate: [AuthGuard] },
   { path: 'projects', component: ProjectsComponent, canActivate: [AuthGuard] },
   { path: 'projects/new', component: ProjectCreateComponent, canActivate: [AuthGuard], data: { roles: ['ADMIN', 'PROJECT_MANAGER'] } },
+  { path: 'projects/:id/lifecycle', component: LifecycleComponent, canActivate: [AuthGuard] },
   { path: 'projects/:id', component: ProjectDetailComponent, canActivate: [AuthGuard] },
   { path: 'teams', component: TeamsComponent, canActivate: [AuthGuard] },
   { path: 'teams/:id', component: TeamDetailComponent, canActivate: [AuthGuard] },
@@ -60,6 +63,17 @@ const routes: Routes = [
   { path: 'admin/reports', component: ReportsComponent, canActivate: [AuthGuard], data: { roles: ['ADMIN'] } },
   { path: 'admin/settings', component: SettingsComponent, canActivate: [AuthGuard], data: { roles: ['ADMIN'] } },
   { path: 'profile/permissions', component: ProfilePermissionsComponent, canActivate: [AuthGuard] },
+  { path: 'ops/health', component: OperationsComponent, canActivate: [AuthGuard], data: { page: 'health' } },
+  { path: 'ops/resources', component: OperationsComponent, canActivate: [AuthGuard], data: { page: 'resources' } },
+  { path: 'ops/slots', component: OperationsComponent, canActivate: [AuthGuard], data: { page: 'slots' } },
+  { path: 'ops/alerts', component: OperationsComponent, canActivate: [AuthGuard], data: { page: 'alerts' } },
+  { path: 'ops/stream', component: OperationsComponent, canActivate: [AuthGuard], data: { page: 'stream', roles: ['ADMIN', 'DEVOPS_ENGINEER'] } },
+  { path: 'ops/deployments', component: OperationsComponent, canActivate: [AuthGuard], data: { page: 'deployments' } },
+  { path: 'ops/rollbacks', component: OperationsComponent, canActivate: [AuthGuard], data: { page: 'rollbacks' } },
+  { path: 'ops/events', component: OperationsComponent, canActivate: [AuthGuard], data: { page: 'events' } },
+  { path: 'ops/logs', component: OperationsComponent, canActivate: [AuthGuard], data: { page: 'logs' , roles: ['ADMIN', 'DEVOPS_ENGINEER'] } },
+  { path: 'ops/integrations', component: OperationsComponent, canActivate: [AuthGuard], data: { page: 'integrations' , roles: ['ADMIN', 'DEVOPS_ENGINEER'] } },
+  { path: 'ops/approvals', component: OperationsComponent, canActivate: [AuthGuard], data: { page: 'approvals' } },
   { path: '**', redirectTo: 'login' }
 ];
 
@@ -68,3 +82,4 @@ const routes: Routes = [
   exports: [RouterModule]
 })
 export class AppRoutingModule {}
+

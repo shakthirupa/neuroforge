@@ -21,12 +21,16 @@ public class PipelineController {
     private final PipelineService service;
     private final GitHubActionsService github;
     private final PipelineRunRepository runRepo;
+    private final com.neuroforge.nexus.service.ReleaseService releases;
+    private final com.neuroforge.nexus.service.IntegrationService integrations;
 
     public PipelineController(PipelineService service, GitHubActionsService github,
-                               PipelineRunRepository runRepo) {
+                               PipelineRunRepository runRepo, com.neuroforge.nexus.service.ReleaseService releases,
+                              com.neuroforge.nexus.service.IntegrationService integrations) {
         this.service = service;
         this.github = github;
         this.runRepo = runRepo;
+        this.releases = releases; this.integrations = integrations;
     }
 
     @GetMapping("/pipelines")
@@ -79,18 +83,26 @@ public class PipelineController {
         service.cancelRun(id, runId);
     }
 
-    @PostMapping("/pipelines/{id}/deploy")
+    @DeleteMapping("/pipelines/{id}")
     @PreAuthorize("hasAnyRole('ADMIN','DEVOPS_ENGINEER')")
-    public PipelineDto.DeploymentSummary deploy(@PathVariable UUID id,
-                                                 @RequestBody PipelineDto.DeployRequest req) {
-        return service.deploy(id, req);
+    public void delete(@PathVariable UUID id) { service.delete(id); }
+
+    private UUID releaseId(UUID pipelineId, String version) {
+        return releases.list(pipelineId).stream().filter(r -> r.version().equals(version)).findFirst()
+            .orElseThrow(() -> new ResourceNotFoundException("Release version not found")).id();
     }
 
+    @PostMapping("/pipelines/{id}/deploy")
+    @PreAuthorize("hasAnyRole('ADMIN','DEVOPS_ENGINEER')")
+    public com.neuroforge.nexus.dto.ReleaseDto.DeploymentRow deploy(@PathVariable UUID id,
+            @RequestBody PipelineDto.DeployRequest req) {
+        return releases.deploy(releaseId(id, req.version()), req.environment());
+    }
     @PostMapping("/pipelines/{id}/rollback")
     @PreAuthorize("hasAnyRole('ADMIN','DEVOPS_ENGINEER')")
-    public PipelineDto.DeploymentSummary rollback(@PathVariable UUID id,
-                                                   @RequestBody PipelineDto.RollbackRequest req) {
-        return service.rollback(id, req);
+    public com.neuroforge.nexus.dto.ReleaseDto.RollbackResult rollback(@PathVariable UUID id,
+            @RequestBody PipelineDto.RollbackRequest req) {
+        return releases.rollback(releaseId(id, req.targetVersion()), com.neuroforge.nexus.entity.DeploymentEnvironment.PROD, "Legacy pipeline rollback");
     }
 
     @GetMapping("/deployments")
@@ -102,7 +114,10 @@ public class PipelineController {
     }
 
     @PostMapping("/webhook")
-    public ResponseEntity<Void> webhook(@RequestBody WebhookPayload payload) {
+    public ResponseEntity<Void> webhook(@RequestBody WebhookPayload payload,
+            @RequestHeader(value="X-Integration-Token", required=false) String token) {
+        if (!integrations.isValidToken(token)) throw new org.springframework.web.server.ResponseStatusException(
+            org.springframework.http.HttpStatus.UNAUTHORIZED, "Invalid integration token");
         service.processWebhook(payload.ghRunId(), payload.status(), payload.commitSha(), payload.commitMessage());
         return ResponseEntity.ok().build();
     }

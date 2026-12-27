@@ -10,6 +10,10 @@ export class DashboardService {
 
   constructor(private http: HttpClient) {}
 
+  getOperations(): Observable<any> {
+    return this.http.get<any>(this.base+'/operations');
+  }
+
   getSummary(): Observable<DashboardSummary> {
     return this.http.get<DashboardSummary>(`${this.base}/summary`);
   }

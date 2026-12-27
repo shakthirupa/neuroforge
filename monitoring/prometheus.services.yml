@@ -1,0 +1,7 @@
+global:
+  scrape_interval: 15s
+scrape_configs:
+  - job_name: neuroforge-services
+    metrics_path: /actuator/prometheus
+    static_configs:
+      - targets: ["nexus-user:8081", "nexus-project:8081", "nexus-sprint:8081", "nexus-cicd:8081", "nexus-operations:8081", "nexus-reporting:8081"]

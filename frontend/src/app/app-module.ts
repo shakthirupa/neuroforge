@@ -1,10 +1,13 @@
 import { NgModule, APP_INITIALIZER } from '@angular/core';
+import { OAuthModule } from 'angular-oauth2-oidc';
 import { BrowserModule } from '@angular/platform-browser';
 import { ReactiveFormsModule, FormsModule } from '@angular/forms';
 import { HttpClientModule, HTTP_INTERCEPTORS } from '@angular/common/http';
 import { DatePipe, DecimalPipe } from '@angular/common';
 import { DragDropModule } from '@angular/cdk/drag-drop';
 
+import { LifecycleComponent } from './features/lifecycle/lifecycle.component';
+import { OperationsComponent } from './features/operations/operations.component';
 import { AppRoutingModule } from './app-routing-module';
 import { App } from './app';
 
@@ -50,6 +53,8 @@ function initAuth(authService: AuthService) {
 @NgModule({
   declarations: [
     App,
+    OperationsComponent,
+    LifecycleComponent,
     LoginComponent,
     RegisterComponent,
     AdminLoginComponent,
@@ -83,6 +88,7 @@ function initAuth(authService: AuthService) {
   ],
   imports: [
     BrowserModule,
+    OAuthModule.forRoot(),
     ReactiveFormsModule,
     FormsModule,
     HttpClientModule,
@@ -112,3 +118,4 @@ function initAuth(authService: AuthService) {
   bootstrap: [App]
 })
 export class AppModule {}
+

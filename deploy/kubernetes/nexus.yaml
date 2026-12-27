@@ -1,0 +1,235 @@
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: neuroforge
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: nexus-config
+  namespace: neuroforge
+data:
+  DB_URL: jdbc:postgresql://postgres.example.internal:5432/neuroforge_nexus
+  KEYCLOAK_ISSUER: https://identity.example.internal/realms/neuroforge
+  KEYCLOAK_JWK_URI: https://identity.example.internal/realms/neuroforge/protocol/openid-connect/certs
+  KEYCLOAK_SERVER_URL: https://identity.example.internal
+  CORS_ORIGINS: https://nexus.example.internal
+  MANAGEMENT_ENDPOINT_HEALTH_PROBES_ENABLED: 'true'
+  OPS_JOBS_ENABLED: 'true'
+  PIPELINE_JOBS_ENABLED: 'true'
+  KUBERNETES_ENABLED: 'true'
+  KUBERNETES_NAMESPACE: neuroforge
+  KUBERNETES_IMAGE_REPOSITORY: registry.example.internal/neuroforge-nexus
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: nexus-blue
+  namespace: neuroforge
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: nexus
+      slot: blue
+  template:
+    metadata:
+      labels:
+        app: nexus
+        slot: blue
+    spec:
+      containers:
+      - name: backend
+        image: neuroforge-nexus:local
+        ports:
+        - containerPort: 8081
+        envFrom:
+        - configMapRef:
+            name: nexus-config
+        - secretRef:
+            name: nexus-secrets
+        readinessProbe:
+          httpGet:
+            path: /actuator/health/readiness
+            port: 8081
+          initialDelaySeconds: 15
+          periodSeconds: 5
+        startupProbe:
+          httpGet:
+            path: /actuator/health
+            port: 8081
+          periodSeconds: 5
+          failureThreshold: 60
+        resources:
+          requests:
+            cpu: 200m
+            memory: 384Mi
+          limits:
+            memory: 1Gi
+        env:
+        - name: OPS_JOBS_ENABLED
+          value: 'false'
+        - name: PIPELINE_JOBS_ENABLED
+          value: 'false'
+      serviceAccountName: nexus-deployer
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: nexus-green
+  namespace: neuroforge
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: nexus
+      slot: green
+  template:
+    metadata:
+      labels:
+        app: nexus
+        slot: green
+    spec:
+      containers:
+      - name: backend
+        image: neuroforge-nexus:local
+        ports:
+        - containerPort: 8081
+        envFrom:
+        - configMapRef:
+            name: nexus-config
+        - secretRef:
+            name: nexus-secrets
+        readinessProbe:
+          httpGet:
+            path: /actuator/health/readiness
+            port: 8081
+          initialDelaySeconds: 15
+          periodSeconds: 5
+        startupProbe:
+          httpGet:
+            path: /actuator/health
+            port: 8081
+          periodSeconds: 5
+          failureThreshold: 60
+        resources:
+          requests:
+            cpu: 200m
+            memory: 384Mi
+          limits:
+            memory: 1Gi
+        env:
+        - name: OPS_JOBS_ENABLED
+          value: 'false'
+        - name: PIPELINE_JOBS_ENABLED
+          value: 'false'
+      serviceAccountName: nexus-deployer
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: nexus-worker
+  namespace: neuroforge
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: nexus-worker
+  template:
+    metadata:
+      labels:
+        app: nexus-worker
+    spec:
+      containers:
+      - name: backend
+        image: neuroforge-nexus:local
+        ports:
+        - containerPort: 8081
+        envFrom:
+        - configMapRef:
+            name: nexus-config
+        - secretRef:
+            name: nexus-secrets
+        readinessProbe:
+          httpGet:
+            path: /actuator/health/readiness
+            port: 8081
+          initialDelaySeconds: 15
+          periodSeconds: 5
+        startupProbe:
+          httpGet:
+            path: /actuator/health
+            port: 8081
+          periodSeconds: 5
+          failureThreshold: 60
+        resources:
+          requests:
+            cpu: 200m
+            memory: 384Mi
+          limits:
+            memory: 1Gi
+        env:
+        - name: OPS_JOBS_ENABLED
+          value: 'true'
+        - name: PIPELINE_JOBS_ENABLED
+          value: 'true'
+      serviceAccountName: nexus-deployer
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: nexus
+  namespace: neuroforge
+spec:
+  selector:
+    app: nexus
+    slot: blue
+  ports:
+  - port: 8081
+    targetPort: 8081
+---
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: nexus-deployer
+  namespace: neuroforge
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  name: nexus-deployer
+  namespace: neuroforge
+rules:
+- apiGroups:
+  - apps
+  resources:
+  - deployments
+  resourceNames:
+  - nexus-blue
+  - nexus-green
+  verbs:
+  - get
+  - patch
+- apiGroups:
+  - ''
+  resources:
+  - services
+  resourceNames:
+  - nexus
+  verbs:
+  - get
+  - patch
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: nexus-deployer
+  namespace: neuroforge
+subjects:
+- kind: ServiceAccount
+  name: nexus-deployer
+  namespace: neuroforge
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: Role
+  name: nexus-deployer

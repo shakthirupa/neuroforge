@@ -454,7 +454,7 @@ export class MockInterceptor implements HttpInterceptor {
     if (path.match(/^\/cicd\/pipelines\/[^/]+\/releases$/) && method === 'POST') {
       const pid = path.split('/')[3];
       const p = this.mock.cicdPipelines.find((x: any) => x.id === pid);
-      const r: any = { id: `rel${Date.now()}`, pipelineId: pid, pipelineName: p?.name ?? '', ...req.body, status: 'SUCCESS', rollbackTarget: true, releasedAt: new Date().toISOString(), createdAt: new Date().toISOString() };
+      const r: any = { id: `rel${Date.now()}`, pipelineId: pid, pipelineName: p?.name ?? '', ...req.body, status: 'PENDING', approvalStatus: req.body?.critical ? 'PENDING' : 'NOT_REQUIRED', requestedBy: 'demo', rollbackTarget: false, releasedAt: null, createdAt: new Date().toISOString() };
       this.mock.cicdReleases.unshift(r);
       this.mock.saveCicd();
       return ok(r, 201);
@@ -465,6 +465,37 @@ export class MockInterceptor implements HttpInterceptor {
       const runId = path.split('/')[3];
       const run = this.mock.cicdRuns.find((r: any) => r.id === runId);
       return ok(run?.stages ?? []);
+    }
+    if (path.match(/^\/cicd\/runs\/[^/]+\/console$/) && method === 'GET') {
+      const runId = path.split('/')[3];
+      const run = this.mock.cicdRuns.find((r: any) => r.id === runId);
+      const status = run?.status ?? 'UNKNOWN';
+      const lines = [
+        `=== Mock CI/CD Run: ${runId} ===`,
+        `Status     : ${status}`,
+        ``,
+        `▶ Job: Build → Test → Docker Push [completed/${status.toLowerCase()}]`,
+        `  ✔ Set up job  started: 2024-01-01T00:00:00Z  completed: 2024-01-01T00:00:05Z`,
+        `  ✔ Checkout    started: 2024-01-01T00:00:05Z  completed: 2024-01-01T00:00:10Z`,
+        `  ✔ Build       started: 2024-01-01T00:00:10Z  completed: 2024-01-01T00:01:00Z`,
+        `  ✔ Test        started: 2024-01-01T00:01:00Z  completed: 2024-01-01T00:02:00Z`,
+        `  ${status === 'SUCCESS' ? '✔' : '✘'} Docker Push  started: 2024-01-01T00:02:00Z  completed: 2024-01-01T00:02:30Z`,
+      ].join('\n');
+      return of(new HttpResponse({ status: 200, body: lines }));
+    }
+    if (path.match(/^\/cicd\/pipelines\/[^/]+\/runs\/[^/]+\/sync$/) && method === 'POST') {
+      const parts = path.split('/');
+      const runId = parts[5];
+      const run = this.mock.cicdRuns.find((r: any) => r.id === runId);
+      if (run && run.status === 'RUNNING') {
+        run.status = 'SUCCESS';
+        run.finishedAt = new Date().toISOString();
+        run.durationSeconds = 150;
+        const p = this.mock.cicdPipelines.find((x: any) => x.id === run.pipelineId);
+        if (p) { p.status = 'SUCCESS'; p.latestRunStatus = 'SUCCESS'; }
+        this.mock.saveCicd();
+      }
+      return ok(run);
     }
     if (path === '/cicd/webhook' && method === 'POST') {
       const payload = req.body;

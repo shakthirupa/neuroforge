@@ -176,8 +176,14 @@ export class CicdComponent implements OnInit {
     this.logContent = null;
     this.logLoading = true;
     this.cicd.getConsole(r.id).subscribe({
-      next: log => { this.logContent = log; this.logLoading = false; },
-      error: () => { this.logContent = 'Could not load logs.'; this.logLoading = false; }
+      next: log => {
+        this.logContent = log && log.trim() ? log : '(empty response from server)';
+        this.logLoading = false;
+      },
+      error: (err) => {
+        this.logContent = 'HTTP ' + (err.status || '?') + ': ' + (err.error || err.message || 'Unknown error');
+        this.logLoading = false;
+      }
     });
   }
 
@@ -193,6 +199,19 @@ export class CicdComponent implements OnInit {
     if (!secs) return '—';
     if (secs < 60) return `${secs}s`;
     return `${Math.floor(secs / 60)}m ${secs % 60}s`;
+  }
+
+  deletePipeline(p: PipelineSummary, e: Event): void {
+    e.stopPropagation();
+    if (!confirm(`Delete pipeline "${p.name}"?`)) return;
+    this.cicd.deletePipeline(p.id).subscribe({
+      next: () => {
+        this.notify.success('Pipeline deleted.');
+        this.loadPipelines();
+        if (this.selectedPipeline?.id === p.id) this.closeDetail();
+      },
+      error: () => this.notify.error('Delete failed.')
+    });
   }
 
   get canCreate(): boolean {

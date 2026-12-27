@@ -11,4 +11,6 @@ public interface DeploymentRepository extends JpaRepository<Deployment, UUID> {
     List<Deployment> findByPipelineOrderByCreatedAtDesc(Pipeline pipeline);
 
     List<Deployment> findTop10ByPipelineOrderByCreatedAtDesc(Pipeline pipeline);
+
+    List<Deployment> findAllByOrderByCreatedAtDesc();
 }

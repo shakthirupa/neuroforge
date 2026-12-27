@@ -96,6 +96,21 @@ public class KeycloakAdminService {
                 .toBodilessEntity();
     }
 
+    public void replaceApplicationRole(String userId, String roleName) {
+        String token = getAdminToken();
+        String endpoint = serverUrl + "/admin/realms/" + realm + "/users/" + userId + "/role-mappings/realm";
+        List<?> mapped = rest.get().uri(endpoint).header("Authorization", "Bearer " + token).retrieve().body(List.class);
+        var names = java.util.Arrays.stream(com.neuroforge.nexus.entity.Role.values()).map(Enum::name).toList();
+        List<?> existing = mapped == null ? List.of() : mapped.stream()
+            .filter(x -> x instanceof Map && names.contains(((Map<?, ?>) x).get("name"))).toList();
+        if (!existing.isEmpty()) {
+            rest.method(org.springframework.http.HttpMethod.DELETE).uri(endpoint)
+                .header("Authorization", "Bearer " + token).contentType(MediaType.APPLICATION_JSON)
+                .body(existing).retrieve().toBodilessEntity();
+        }
+        assignRole(token, userId, roleName);
+    }
+
     public void deleteUser(String keycloakUserId) {
         String token = getAdminToken();
         rest.delete()

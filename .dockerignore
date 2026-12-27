@@ -1,0 +1,15 @@
+.git
+**/node_modules
+**/target
+**/dist
+**/.angular
+**/.idea
+**/.vscode
+**/*.log
+**/.env
+**/.env.*
+**/application-local.properties
+**/*.pem
+**/*.key
+**/*.p12
+**/*.jks

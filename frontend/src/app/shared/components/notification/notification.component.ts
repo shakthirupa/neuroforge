@@ -10,7 +10,7 @@ import { NotificationService, Notification } from '../../../core/services/notifi
 })
 export class NotificationComponent implements OnInit, OnDestroy {
   notifications: Notification[] = [];
-  private sub!: Subscription;
+  private sub?: Subscription;
 
   constructor(private notifyService: NotificationService) {}
 
@@ -21,5 +21,5 @@ export class NotificationComponent implements OnInit, OnDestroy {
     });
   }
 
-  ngOnDestroy(): void { this.sub.unsubscribe(); }
+  ngOnDestroy(): void { this.sub?.unsubscribe(); }
 }

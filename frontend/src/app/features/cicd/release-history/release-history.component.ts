@@ -41,7 +41,7 @@ export class ReleaseHistoryComponent implements OnInit {
     if (!confirm(`Roll back ${r.pipelineName} to ${r.version}?`)) return;
     this.cicd.rollback(r.pipelineId, r.version, this.auth.userEmail || 'manual').subscribe({
       next: () => this.notify.success(`Rolled back ${r.pipelineName} to ${r.version}`),
-      error: () => this.notify.error('Rollback failed.')
+      error: err => this.notify.error(err.error?.detail || 'Rollback failed.')
     });
   }
 

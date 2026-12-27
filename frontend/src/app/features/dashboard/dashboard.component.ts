@@ -10,6 +10,7 @@ import { DashboardSummary, ChartData, DistributionResponse } from '../../core/mo
   styleUrls: ['./dashboard.component.css']
 })
 export class DashboardComponent implements OnInit {
+  operations: any = null;
   summary: DashboardSummary | null = null;
   projectStatusData: ChartData[] = [];
   userDistributionData: ChartData[] = [];
@@ -32,6 +33,7 @@ export class DashboardComponent implements OnInit {
   constructor(public auth: AuthService, private dashboardService: DashboardService, private cdr: ChangeDetectorRef) {}
 
   ngOnInit(): void {
+    this.dashboardService.getOperations().subscribe({next:r=>this.operations=r,error:()=>{}});
     this.isAdmin = this.auth.hasRole('ADMIN');
     this.dashboardService.getSummary().subscribe({
       next: (data: DashboardSummary) => {

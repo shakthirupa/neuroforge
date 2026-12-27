@@ -32,7 +32,14 @@
         </div>
       </div>
 
-      <!-- Stats Grid -->
+      <div class="stats-grid" *ngIf="operations as o">
+      <a class="stat-card" routerLink="/ops/health"><div class="stat-body"><div class="stat-value">{{o.availability.percent === null ? 'Collecting' : o.availability.percent + '%'}}</div><div class="stat-label">Observed uptime · 24h</div></div></a>
+      <a class="stat-card" routerLink="/ops/alerts"><div class="stat-body"><div class="stat-value">{{o.openAlerts}}</div><div class="stat-label">Open alerts</div></div></a>
+      <a class="stat-card" routerLink="/cicd/dashboard"><div class="stat-body"><div class="stat-value">{{o.successfulBuilds}} / {{o.failedBuilds}}</div><div class="stat-label">Passed / failed builds</div></div></a>
+      <a class="stat-card" routerLink="/ops/slots"><div class="stat-body"><div class="stat-value">{{o.deployments.length}}</div><div class="stat-label">Deployment environments</div></div></a>
+      <a class="stat-card" routerLink="/ops/alerts"><div class="stat-body"><div class="stat-value">{{o.mttrMinutes === null ? 'No incidents' : (o.mttrMinutes | number:'1.1-1') + ' min'}}</div><div class="stat-label">MTTR · goal 12 min</div></div></a>
+    </div>
+    <!-- Stats Grid -->
       <div class="stats-grid">
         <div class="stat-card blue" *ngIf="isAdmin">
           <span class="pulse-dot"></span>

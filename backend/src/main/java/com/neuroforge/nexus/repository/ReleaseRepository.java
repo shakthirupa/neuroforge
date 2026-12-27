@@ -10,6 +10,8 @@ import java.util.UUID;
 public interface ReleaseRepository extends JpaRepository<Release, UUID> {
     List<Release> findByPipelineOrderByCreatedAtDesc(Pipeline pipeline);
     List<Release> findAllByOrderByCreatedAtDesc();
+    boolean existsByPipelineAndVersion(Pipeline pipeline, String version);
+    long countByApprovalStatus(com.neuroforge.nexus.entity.ApprovalStatus status);
 
     @Query("SELECT COUNT(r) FROM Release r WHERE r.pipeline = :pipeline AND r.rollbackTarget = true")
     long countRollbackTargets(Pipeline pipeline);

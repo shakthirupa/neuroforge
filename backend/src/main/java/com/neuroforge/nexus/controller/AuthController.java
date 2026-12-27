@@ -44,8 +44,13 @@ public class AuthController {
             else if (first != null)            name = first;
             else                               name = email;
         }
-        String role = jwt.getClaimAsStringList("roles") != null && !jwt.getClaimAsStringList("roles").isEmpty()
-                ? jwt.getClaimAsStringList("roles").get(0) : "DEVELOPER";
+        var claims = jwt.getClaimAsStringList("roles");
+        String role = "DEVELOPER";
+        if (claims != null) {
+            for (var candidate : com.neuroforge.nexus.entity.Role.values()) {
+                if (claims.contains(candidate.name())) { role = candidate.name(); break; }
+            }
+        }
         return UserProfileDto.from(userService.getOrCreateProfile(sub, email, name, role));
     }
 }

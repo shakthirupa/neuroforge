@@ -1,113 +1,89 @@
+def notifyNexus(String status) {
+    if (!env.NEXUS_WEBHOOK_URL || !env.NEXUS_PIPELINE_ID) {
+        if (env.NEXUS_CD_ENABLED == 'true') error('Nexus webhook configuration is required for CD')
+        echo 'Nexus webhook not configured; skipping.'
+        return
+    }
+    def payload = groovy.json.JsonOutput.toJson([
+        branch: env.BRANCH_NAME ?: 'main', version: env.BUILD_NUMBER,
+        buildNumber: env.BUILD_NUMBER.toInteger(), status: status,
+        pipelineId: env.NEXUS_PIPELINE_ID
+    ])
+    writeFile file: 'webhook-payload.json', text: payload
+    withCredentials([string(credentialsId: 'NEUROFORGE_WEBHOOK_TOKEN', variable: 'WEBHOOK_TOKEN')]) {
+        sh '''
+            set +x
+            curl --fail -sS -X POST "$NEXUS_WEBHOOK_URL/api/ops/integrations/jenkins" \
+              -H "Content-Type: application/json" -H "X-Integration-Token: $WEBHOOK_TOKEN" \
+              --data-binary @webhook-payload.json
+        '''
+    }
+}
+
 pipeline {
     agent any
-
+    tools { jdk 'JDK25'; maven 'Maven3'; nodejs 'Node24' }
     environment {
-        PIPELINE_ID     = credentials('NEUROFORGE_PIPELINE_ID')
-        WEBHOOK_URL     = "${env.NEUROFORGE_API_URL ?: 'http://localhost:8080'}/api/cicd/webhook"
-        WEBHOOK_TOKEN   = credentials('NEUROFORGE_WEBHOOK_TOKEN')
-        SONAR_TOKEN     = credentials('SONAR_TOKEN')
-        SONAR_HOST_URL  = "${env.SONAR_HOST_URL ?: 'http://localhost:9000'}"
-        IMAGE_NAME      = "neuroforge-nexus"
-        IMAGE_TAG       = "${env.BUILD_NUMBER}"
+        IMAGE_NAME = 'neuroforge-nexus'
+        IMAGE_TAG = "${BUILD_NUMBER}"
     }
-
     stages {
-        stage('Checkout') {
+        stage('Checkout') { steps { checkout scm } }
+        stage('Build and test') {
             steps {
-                checkout scm
-                script { env.COMMIT_SHA = sh(script: 'git rev-parse --short HEAD', returnStdout: true).trim() }
+                dir('backend') { sh 'mvn -B verify' }
+                dir('frontend') { sh 'npm ci && npm run build && npm test -- --watch=false' }
             }
         }
-
-        stage('Build') {
+        stage('Quality gate') {
+            when { expression { return env.SONAR_HOST_URL?.trim() } }
             steps {
-                dir('backend') {
-                    sh 'mvn clean package -DskipTests -q'
+                withCredentials([string(credentialsId: 'SONAR_TOKEN', variable: 'SONAR_TOKEN')]) {
+                    dir('backend') {
+                        sh 'mvn -B verify sonar:sonar -Dsonar.host.url="$SONAR_HOST_URL" -Dsonar.token="$SONAR_TOKEN" -Dsonar.qualitygate.wait=true'
+                    }
                 }
             }
         }
-
-        stage('Test') {
-            steps {
-                dir('backend') {
-                    sh 'mvn test -q'
-                }
-            }
-            post {
-                always {
-                    junit 'backend/target/surefire-reports/*.xml'
-                }
-            }
-        }
-
-        stage('SonarQube Analysis') {
-            steps {
-                dir('backend') {
-                    sh """
-                        mvn sonar:sonar \
-                          -Dsonar.projectKey=neuroforge-nexus \
-                          -Dsonar.host.url=${SONAR_HOST_URL} \
-                          -Dsonar.login=${SONAR_TOKEN} \
-                          -q
-                    """
-                }
-            }
-        }
-
-        stage('Package Docker Image') {
-            steps {
-                sh "docker build -t ${IMAGE_NAME}:${IMAGE_TAG} -t ${IMAGE_NAME}:latest ."
-            }
-        }
-
-        stage('Deploy') {
+        stage('Publish image') {
             when { branch 'main' }
             steps {
-                sh """
-                    docker stop ${IMAGE_NAME} || true
-                    docker rm   ${IMAGE_NAME} || true
-                    docker run -d --name ${IMAGE_NAME} \
-                      -p 8080:8080 \
-                      --env-file .env.prod \
-                      ${IMAGE_NAME}:${IMAGE_TAG}
-                """
+                withCredentials([usernamePassword(credentialsId: 'DOCKER_REGISTRY', usernameVariable: 'REGISTRY_USER', passwordVariable: 'REGISTRY_PASSWORD')]) {
+                    sh '''
+                        set +x
+                        echo "$REGISTRY_PASSWORD" | docker login -u "$REGISTRY_USER" --password-stdin
+                        docker build -t "$REGISTRY_USER/$IMAGE_NAME:$IMAGE_TAG" .
+                        docker push "$REGISTRY_USER/$IMAGE_NAME:$IMAGE_TAG"
+                    '''
+                }
+            }
+        }
+        stage('Register build') {
+            when { branch 'main' }
+            steps { script { notifyNexus('success') } }
+        }
+        stage('Deploy') {
+            when { allOf { branch 'main'; environment name: 'NEXUS_CD_ENABLED', value: 'true' } }
+            steps {
+                withCredentials([string(credentialsId: 'NEXUS_API_TOKEN', variable: 'NEXUS_TOKEN')]) {
+                    sh '''
+                        set +x
+                        set -eu
+                        test -n "$NEXUS_API_URL" && test -n "$NEXUS_PIPELINE_ID"
+                        jq -n --arg version "$IMAGE_TAG" '{version:$version,releaseName:("Jenkins "+$version),critical:false}' > release.json
+                        curl --fail -sS -H "Authorization: Bearer $NEXUS_TOKEN" -H "Content-Type: application/json" \
+                          -d @release.json "$NEXUS_API_URL/api/cicd/pipelines/$NEXUS_PIPELINE_ID/releases" > created.json
+                        id=$(jq -er '.id' created.json)
+                        curl --fail -sS --max-time 420 -H "Authorization: Bearer $NEXUS_TOKEN" -H "Content-Type: application/json" \
+                          -d '{"environment":"PROD"}' "$NEXUS_API_URL/api/cicd/releases/$id/deploy"
+                    '''
+                }
             }
         }
     }
-
     post {
-        always {
-            script {
-                def status = currentBuild.result == 'SUCCESS' ? 'SUCCESS' :
-                             currentBuild.result == 'ABORTED' ? 'CANCELLED' : 'FAILED'
-                def duration = (currentBuild.duration / 1000).toInteger()
-                def payload = """{
-                    "pipelineId":    "${PIPELINE_ID}",
-                    "buildNumber":   ${env.BUILD_NUMBER},
-                    "status":        "${status}",
-                    "triggeredBy":   "${env.BUILD_USER_ID ?: 'jenkins'}",
-                    "commitSha":     "${env.COMMIT_SHA ?: ''}",
-                    "commitMessage": "${env.GIT_COMMIT_MSG ?: ''}",
-                    "branch":        "${env.BRANCH_NAME ?: 'main'}",
-                    "durationSeconds": ${duration},
-                    "logUrl":        "${env.BUILD_URL}console",
-                    "sonarUrl":      "${SONAR_HOST_URL}/dashboard?id=neuroforge-nexus",
-                    "stages": [
-                        {"name":"Checkout",              "order":1,"status":"SUCCESS","durationSeconds":5},
-                        {"name":"Build",                 "order":2,"status":"${status}","durationSeconds":${duration > 60 ? duration - 60 : 30}},
-                        {"name":"Test",                  "order":3,"status":"${status}","durationSeconds":40},
-                        {"name":"SonarQube Analysis",    "order":4,"status":"${status}","durationSeconds":20},
-                        {"name":"Package Docker Image",  "order":5,"status":"${status}","durationSeconds":15},
-                        {"name":"Deploy",                "order":6,"status":"${status}","durationSeconds":10}
-                    ]
-                }"""
-                sh """
-                    curl -s -X POST "${WEBHOOK_URL}" \
-                      -H "Content-Type: application/json" \
-                      -H "Authorization: Bearer ${WEBHOOK_TOKEN}" \
-                      -d '${payload}' || true
-                """
-            }
+        unsuccessful {
+            script { notifyNexus('failure') }
         }
     }
 }

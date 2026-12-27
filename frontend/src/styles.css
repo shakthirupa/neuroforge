@@ -4,17 +4,17 @@
 
 /* ── Dark theme (default) ── */
 :root, [data-theme="dark"] {
-  --bg:          #07060f;
-  --bg-sidebar:  #0a0918;
-  --bg-card:     #0f0d1f;
-  --bg-card-2:   #141228;
-  --bg-input:    #0c0b1a;
-  --bg-hover:    #181530;
-  --border:      #1e1b35;
-  --border-hi:   #2e2a50;
-  --border-focus:#8B5CF6;
+  --bg:          #0c1520;
+  --bg-sidebar:  #101d29;
+  --bg-card:     #111d29;
+  --bg-card-2:   #152536;
+  --bg-input:    #0d1823;
+  --bg-hover:    #192c3d;
+  --border:      #243443;
+  --border-hi:   #35495b;
+  --border-focus:#3785f7;
 
-  --violet:      #8B5CF6;
+  --violet:      #3785f7;
   --violet-dim:  rgba(139,92,246,0.12);
   --violet-glow: rgba(139,92,246,0.28);
   --cyan:        #22D3EE;
@@ -28,8 +28,8 @@
   --danger:      #EF4444;
   --danger-dim:  rgba(239,68,68,0.12);
 
-  --text-hi:     #F0ECFF;
-  --text-mid:    #9B96B8;
+  --text-hi:     #e5edf5;
+  --text-mid:    #9aafc1;
   --text-lo:     #4E4A6A;
 
   --shadow-sm:   0 1px 3px rgba(0,0,0,0.4);
@@ -103,3 +103,4 @@ a { color: var(--violet); text-decoration: none; }
 a:hover { text-decoration: underline; }
 button { font-family: inherit; }
 input, select, textarea { font-family: inherit; }
+

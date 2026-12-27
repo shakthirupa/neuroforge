@@ -2,30 +2,35 @@ package com.neuroforge.nexus.repository;
 
 import com.neuroforge.nexus.entity.*;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.JpaSpecificationExecutor;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
+import java.util.ArrayList;
 import java.util.List;
+import java.util.Locale;
 import java.util.UUID;
 
-public interface TaskRepository extends JpaRepository<Task, UUID> {
+public interface TaskRepository extends JpaRepository<Task, UUID>, JpaSpecificationExecutor<Task> {
 
     List<Task> findByProjectId(UUID projectId);
     List<Task> findBySprintId(UUID sprintId);
     List<Task> findByAssigneeId(UUID assigneeId);
 
-    @Query("SELECT t FROM Task t WHERE " +
-           "(:projectId IS NULL OR t.project.id = :projectId) AND " +
-           "(:sprintId IS NULL OR t.sprint.id = :sprintId) AND " +
-           "(:assigneeId IS NULL OR t.assignee.id = :assigneeId) AND " +
-           "(:status IS NULL OR t.status = :status) AND " +
-           "(:priority IS NULL OR t.priority = :priority) AND " +
-           "(:search IS NULL OR LOWER(t.title) LIKE LOWER(CONCAT('%',:search,'%')))")
-    List<Task> search(@Param("projectId") UUID projectId,
-                      @Param("sprintId") UUID sprintId,
-                      @Param("assigneeId") UUID assigneeId,
-                      @Param("status") TaskStatus status,
-                      @Param("priority") Priority priority,
-                      @Param("search") String search);
+    default List<Task> search(UUID projectId, UUID sprintId, UUID assigneeId,
+                              TaskStatus status, Priority priority, String search) {
+        String term = search == null ? "" : search.trim().toLowerCase(Locale.ROOT);
+        String pattern = "%" + term.replace("!", "!!").replace("%", "!%").replace("_", "!_") + "%";
+        return findAll((root, query, cb) -> {
+            var predicates = new ArrayList<jakarta.persistence.criteria.Predicate>();
+            if (projectId != null) predicates.add(cb.equal(root.get("project").get("id"), projectId));
+            if (sprintId != null) predicates.add(cb.equal(root.get("sprint").get("id"), sprintId));
+            if (assigneeId != null) predicates.add(cb.equal(root.get("assignee").get("id"), assigneeId));
+            if (status != null) predicates.add(cb.equal(root.get("status"), status));
+            if (priority != null) predicates.add(cb.equal(root.get("priority"), priority));
+            if (!term.isEmpty()) predicates.add(cb.like(cb.lower(root.get("title")), pattern, '!'));
+            return cb.and(predicates.toArray(jakarta.persistence.criteria.Predicate[]::new));
+        });
+    }
 
     long countByStatus(TaskStatus status);
     long countByAssigneeId(UUID assigneeId);

@@ -1,0 +1,7 @@
+apiVersion: 1
+providers:
+  - name: NeuroForge
+    folder: NeuroForge Nexus
+    type: file
+    options:
+      path: /var/lib/grafana/dashboards

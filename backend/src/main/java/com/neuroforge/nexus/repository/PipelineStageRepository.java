@@ -7,5 +7,6 @@ import java.util.List;
 import java.util.UUID;
 
 public interface PipelineStageRepository extends JpaRepository<PipelineStage, UUID> {
+    void deleteByPipelineRun(PipelineRun run);
     List<PipelineStage> findByPipelineRunOrderByStageOrder(PipelineRun run);
 }

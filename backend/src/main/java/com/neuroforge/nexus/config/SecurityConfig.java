@@ -28,9 +28,10 @@ public class SecurityConfig {
     private String allowedOrigins;
 
     @Bean
-    SecurityFilterChain filterChain(HttpSecurity http) throws Exception {
+    SecurityFilterChain filterChain(HttpSecurity http, com.neuroforge.nexus.service.AuditService audit) throws Exception {
         http
             .cors(cors -> cors.configurationSource(corsConfigurationSource()))
+            .addFilterBefore(new ActionAuditFilter(audit), org.springframework.security.web.access.intercept.AuthorizationFilter.class)
             .csrf(csrf -> csrf.disable())
             .sessionManagement(sm -> sm.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
             .authorizeHttpRequests(auth -> auth
@@ -40,13 +41,17 @@ public class SecurityConfig {
                 .requestMatchers("/api/users/**").hasRole("ADMIN")
                 .requestMatchers(HttpMethod.DELETE, "/api/projects/**").hasRole("ADMIN")
                 .requestMatchers(HttpMethod.POST, "/api/projects").hasAnyRole("ADMIN", "PROJECT_MANAGER")
+                .requestMatchers(HttpMethod.PUT, "/api/projects/*/lifecycle/**").hasAnyRole("ADMIN","PROJECT_MANAGER","TECH_LEAD","TESTER")
                 .requestMatchers(HttpMethod.PUT, "/api/projects/**").hasAnyRole("ADMIN", "PROJECT_MANAGER")
                 .requestMatchers("/api/projects/**").authenticated()
                 .requestMatchers("/api/dashboard/**").authenticated()
                 .requestMatchers("/api/teams/**").authenticated()
                 .requestMatchers("/api/sprints/**").authenticated()
                 .requestMatchers("/api/tasks/**").authenticated()
+                .requestMatchers("/actuator/health", "/actuator/health/**", "/actuator/prometheus").permitAll()
+                .requestMatchers(HttpMethod.POST, "/api/ops/integrations/github-actions", "/api/ops/integrations/jenkins").permitAll()
                 .requestMatchers("/api/cicd/webhook").permitAll()
+                .requestMatchers("/api/ops/**").authenticated()
                 .requestMatchers("/api/cicd/**").authenticated()
                 .anyRequest().authenticated()
             )

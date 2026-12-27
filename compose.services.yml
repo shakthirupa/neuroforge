@@ -1,0 +1,98 @@
+x-nexus: &nexus
+  image: neuroforge-nexus:local
+  build: .
+  profiles: [microservices]
+  healthcheck:
+    test: ["CMD", "wget", "-qO-", "http://localhost:8081/actuator/health"]
+    interval: 10s
+    timeout: 5s
+    retries: 20
+    start_period: 45s
+  environment: &env
+    DB_URL: jdbc:postgresql://postgres:5432/neuroforge_nexus
+    DB_USERNAME: nexus
+    DB_PASSWORD: nexus123
+    KEYCLOAK_ISSUER: http://localhost:8180/realms/neuroforge
+    KEYCLOAK_JWK_URI: http://keycloak:8180/realms/neuroforge/protocol/openid-connect/certs
+    KEYCLOAK_SERVER_URL: http://keycloak:8180
+    GITHUB_TOKEN: ${GITHUB_TOKEN:-}
+    GITHUB_REPO: ${GITHUB_REPO:-}
+    INTEGRATION_TOKEN: ${INTEGRATION_TOKEN:-}
+    KAFKA_ENABLED: ${KAFKA_ENABLED:-false}
+    KAFKA_BOOTSTRAP_SERVERS: kafka:9092
+    REDIS_ENABLED: ${REDIS_ENABLED:-false}
+    REDIS_HOST: redis
+    LOGSTASH_DESTINATION: logstash:5000
+    SPRING_PROFILES_ACTIVE: ${SPRING_PROFILES_ACTIVE:-local}
+services:
+  nexus-user:
+    <<: *nexus
+    environment:
+      <<: *env
+      SERVICE_DOMAIN: user
+      OPS_JOBS_ENABLED: "false"
+      PIPELINE_JOBS_ENABLED: "false"
+    depends_on:
+      nexus-operations:
+        condition: service_healthy
+  nexus-project:
+    <<: *nexus
+    environment:
+      <<: *env
+      SERVICE_DOMAIN: project
+      OPS_JOBS_ENABLED: "false"
+      PIPELINE_JOBS_ENABLED: "false"
+    depends_on:
+      nexus-operations:
+        condition: service_healthy
+  nexus-sprint:
+    <<: *nexus
+    environment:
+      <<: *env
+      SERVICE_DOMAIN: sprint
+      OPS_JOBS_ENABLED: "false"
+      PIPELINE_JOBS_ENABLED: "false"
+    depends_on:
+      nexus-operations:
+        condition: service_healthy
+  nexus-cicd:
+    <<: *nexus
+    environment:
+      <<: *env
+      SERVICE_DOMAIN: cicd
+      OPS_JOBS_ENABLED: "false"
+      PIPELINE_JOBS_ENABLED: "true"
+    depends_on:
+      nexus-operations:
+        condition: service_healthy
+  nexus-operations:
+    <<: *nexus
+    environment:
+      <<: *env
+      SERVICE_DOMAIN: operations
+      OPS_JOBS_ENABLED: "true"
+      PIPELINE_JOBS_ENABLED: "false"
+    depends_on:
+      postgres:
+        condition: service_healthy
+      keycloak:
+        condition: service_started
+  nexus-reporting:
+    <<: *nexus
+    environment:
+      <<: *env
+      SERVICE_DOMAIN: reporting
+      OPS_JOBS_ENABLED: "false"
+      PIPELINE_JOBS_ENABLED: "false"
+    depends_on:
+      nexus-operations:
+        condition: service_healthy
+  gateway:
+    image: nginx:1.27-alpine
+    profiles: [microservices]
+    ports: ["8081:8080"]
+    volumes: ["./monitoring/nginx/gateway.conf:/etc/nginx/conf.d/default.conf:ro"]
+    depends_on: [nexus-user, nexus-project, nexus-sprint, nexus-cicd, nexus-operations, nexus-reporting]
+  prometheus:
+    volumes:
+      - ./monitoring/prometheus.services.yml:/etc/prometheus/prometheus.yml:ro

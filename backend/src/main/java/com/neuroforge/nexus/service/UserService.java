@@ -32,9 +32,7 @@ public class UserService {
     private final KeycloakAdminService keycloakAdminService;
 
     // Roles allowed via public registration
-    private static final List<Role> PUBLIC_ROLES =
-            List.of(Role.PROJECT_MANAGER, Role.SCRUM_MASTER, Role.TECH_LEAD,
-                    Role.DEVELOPER, Role.TESTER, Role.DEVOPS_ENGINEER, Role.BUSINESS_ANALYST);
+    private static final List<Role> PUBLIC_ROLES = List.of(Role.DEVELOPER);
 
     public UserService(UserProfileRepository userRepo, PasswordEncoder passwordEncoder,
                        RoleAuditLogRepository auditRepo, JwtService jwtService,
@@ -128,6 +126,8 @@ public class UserService {
     public UserProfileDto updateRole(UUID id, Role newRole, UserProfile actor, String reason) {
         UserProfile user = findById(id);
         Role previousRole = user.getRole();
+        if (user.getKeycloakUserId() != null && !user.getKeycloakUserId().isBlank())
+            keycloakAdminService.replaceApplicationRole(user.getKeycloakUserId(), newRole.name());
         user.setRole(newRole);
         UserProfile saved = userRepo.save(user);
 

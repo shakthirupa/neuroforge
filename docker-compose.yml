@@ -1,24 +1,27 @@
 services:
+
+  # ── App Database ────────────────────────────────────────────────────────────
   postgres:
     image: postgres:16
-    container_name: neuroforge-postgres
+    container_name: nn-postgres
     environment:
-      POSTGRES_DB: neuroforge
-      POSTGRES_USER: neuroforge
-      POSTGRES_PASSWORD: neuroforge123
+      POSTGRES_DB: neuroforge_nexus
+      POSTGRES_USER: nexus
+      POSTGRES_PASSWORD: nexus123
     ports:
-      - "5432:5432"
+      - "127.0.0.1:5434:5432"
     volumes:
       - postgres_data:/var/lib/postgresql/data
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U neuroforge"]
+      test: ["CMD-SHELL", "pg_isready -U nexus -d neuroforge_nexus"]
       interval: 10s
       timeout: 5s
       retries: 5
 
+  # ── Keycloak Database ───────────────────────────────────────────────────────
   postgres-keycloak:
     image: postgres:16
-    container_name: neuroforge-keycloak-db
+    container_name: nn-keycloak-db
     environment:
       POSTGRES_DB: keycloak
       POSTGRES_USER: keycloak
@@ -26,16 +29,17 @@ services:
     ports:
       - "5433:5432"
     volumes:
-      - keycloak_postgres_data:/var/lib/postgresql/data
+      - keycloak_data:/var/lib/postgresql/data
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U keycloak"]
       interval: 10s
       timeout: 5s
       retries: 5
 
+  # ── Keycloak ────────────────────────────────────────────────────────────────
   keycloak:
     image: quay.io/keycloak/keycloak:25.0.6
-    container_name: neuroforge-keycloak
+    container_name: nn-keycloak
     command: start-dev --import-realm
     environment:
       KC_DB: postgres
@@ -43,7 +47,7 @@ services:
       KC_DB_USERNAME: keycloak
       KC_DB_PASSWORD: keycloak123
       KEYCLOAK_ADMIN: admin
-      KEYCLOAK_ADMIN_PASSWORD: admin123
+      KEYCLOAK_ADMIN_PASSWORD: ${KEYCLOAK_ADMIN_PASSWORD:-admin123}
       KC_HTTP_PORT: 8180
       KC_HOSTNAME_STRICT: "false"
       KC_HOSTNAME_STRICT_HTTPS: "false"
@@ -56,22 +60,70 @@ services:
       postgres-keycloak:
         condition: service_healthy
 
-  sonarqube:
-    image: sonarqube:10-community
-    container_name: neuroforge-sonar
-    environment:
-      SONAR_ES_BOOTSTRAP_CHECKS_DISABLE: "true"
+  # ── Prometheus ──────────────────────────────────────────────────────────────
+  prometheus:
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    image: prom/prometheus:v2.53.0
+    container_name: nn-prometheus
     ports:
-      - "9000:9000"
+      - "9090:9090"
     volumes:
-      - sonar_data:/opt/sonarqube/data
-      - sonar_logs:/opt/sonarqube/logs
+      - ./monitoring/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - prometheus_data:/prometheus
+    command:
+      - "--config.file=/etc/prometheus/prometheus.yml"
+      - "--storage.tsdb.path=/prometheus"
+      - "--web.enable-lifecycle"
+
+  # ── Grafana ─────────────────────────────────────────────────────────────────
+  grafana:
+    image: grafana/grafana:11.1.0
+    container_name: nn-grafana
+    ports:
+      - "3000:3000"
+    environment:
+      GF_SECURITY_ADMIN_PASSWORD: ${GRAFANA_ADMIN_PASSWORD:-admin123}
+      GF_USERS_ALLOW_SIGN_UP: "false"
+    volumes:
+      - grafana_data:/var/lib/grafana
+      - ./monitoring/grafana/provisioning:/etc/grafana/provisioning:ro
+      - ./monitoring/grafana/dashboards:/var/lib/grafana/dashboards:ro
+    depends_on:
+      - prometheus
+
+  backend:
+    profiles: ["app"]
+    build: .
+    ports:
+      - "8081:8081"
+    environment:
+      DB_URL: jdbc:postgresql://postgres:5432/neuroforge_nexus
+      DB_USERNAME: nexus
+      DB_PASSWORD: nexus123
+      KEYCLOAK_ISSUER: http://localhost:8180/realms/neuroforge
+      KEYCLOAK_JWK_URI: http://keycloak:8180/realms/neuroforge/protocol/openid-connect/certs
+      KEYCLOAK_SERVER_URL: http://keycloak:8180
+      GITHUB_TOKEN: ${GITHUB_TOKEN:-}
+      GITHUB_REPO: ${GITHUB_REPO:-}
+      INTEGRATION_TOKEN: ${INTEGRATION_TOKEN:-}
+      SONAR_URL: ${SONAR_URL:-}
+      SONAR_TOKEN: ${SONAR_TOKEN:-}
+      SONAR_PROJECT_KEY: ${SONAR_PROJECT_KEY:-neuroforge-nexus}
+      JENKINS_URL: ${JENKINS_URL:-}
+      JENKINS_JOB: ${JENKINS_JOB:-}
+      JENKINS_USER: ${JENKINS_USER:-}
+      JENKINS_TOKEN: ${JENKINS_TOKEN:-}
+      REQUIRE_QUALITY_GATE: ${REQUIRE_QUALITY_GATE:-false}
     depends_on:
       postgres:
         condition: service_healthy
+      keycloak:
+        condition: service_started
 
 volumes:
   postgres_data:
-  keycloak_postgres_data:
-  sonar_data:
-  sonar_logs:
+  keycloak_data:
+  prometheus_data:
+  grafana_data:
+

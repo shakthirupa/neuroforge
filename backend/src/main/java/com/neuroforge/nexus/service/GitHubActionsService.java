@@ -111,6 +111,33 @@ public class GitHubActionsService {
         }
     }
 
+    public record Step(String name, PipelineStatus status, java.time.LocalDateTime startedAt,
+                       java.time.LocalDateTime finishedAt) {}
+
+    private java.time.LocalDateTime timestamp(String value) {
+        return value == null || value.isBlank() ? null :
+            java.time.LocalDateTime.ofInstant(java.time.Instant.parse(value), java.time.ZoneOffset.UTC);
+    }
+
+    public java.util.List<Step> fetchSteps(String owner, String repo, long runId) {
+        try {
+            String url = BASE + "/repos/" + owner + "/" + repo + "/actions/runs/" + runId + "/jobs?per_page=100";
+            var response = http.send(buildRequest("GET", url, null), HttpResponse.BodyHandlers.ofString());
+            if (response.statusCode() != 200) throw new IllegalStateException("GitHub jobs returned " + response.statusCode());
+            var result = new java.util.ArrayList<Step>();
+            for (JsonNode job : mapper.readTree(response.body()).path("jobs")) {
+                for (JsonNode step : job.path("steps")) {
+                    result.add(new Step(job.path("name").asText() + " / " + step.path("name").asText(),
+                        mapStatus(step.path("status").asText(), step.path("conclusion").asText("")),
+                        timestamp(step.path("started_at").asText(null)), timestamp(step.path("completed_at").asText(null))));
+                }
+            }
+            return result;
+        } catch (Exception e) {
+            throw new IllegalStateException("Unable to fetch GitHub job steps", e);
+        }
+    }
+
     /**
      * Fetches jobs (steps) for a run — used for live log lines.
      */
@@ -170,7 +197,7 @@ public class GitHubActionsService {
             case "in_progress" -> PipelineStatus.RUNNING;
             case "completed" -> switch (conclusion) {
                 case "success" -> PipelineStatus.SUCCESS;
-                case "cancelled" -> PipelineStatus.CANCELLED;
+                case "cancelled", "skipped", "neutral" -> PipelineStatus.CANCELLED;
                 default -> PipelineStatus.FAILED;
             };
             default -> PipelineStatus.PENDING;
